@@ -19,8 +19,8 @@ for (const [path, file, contentType] of [
 }
 const editionTemplate = await readFile(new URL('edition.html', root), 'utf8');
 for (const [path, edition, title, description] of [
-  ['/news', 'world', 'World news', 'Top stories and recent reporting from across the world.'],
-  ['/india', 'india', 'India news', 'National, state, economy, and education news from across India.'],
+  ['/news', 'world', 'World briefing', 'Follow changes across borders, from climate and science to public affairs. Explore the subjects that matter to you.'],
+  ['/india', 'india', 'India briefing', 'Explore public decisions, education and the economy across India. Find updates by state, subject or keyword.'],
 ]) {
   const body = editionTemplate.replaceAll('{{TITLE}}', title).replaceAll('{{DESCRIPTION}}', description)
     .replaceAll('{{EDITION}}', edition).replace('{{WORLD_CURRENT}}', edition === 'world' ? ' aria-current="page"' : '')

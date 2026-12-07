@@ -16,32 +16,32 @@
   <header class="top" id="top">
     <div class="wrap bar portal-bar">
       <a class="brand" href="/" aria-label="Open Atlas home"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a>
-      <nav aria-label="Main navigation"><a href="/news"{{WORLD_CURRENT}}>World News</a><a href="/india"{{INDIA_CURRENT}}>India</a><a href="/#topics">Knowledge</a></nav>
+      <nav aria-label="Main navigation"><a href="/news"{{WORLD_CURRENT}}>World</a><a href="/india"{{INDIA_CURRENT}}>India</a><a href="/#topics">Knowledge library</a></nav>
     </div>
   </header>
   <main id="main" data-edition="{{EDITION}}">
     <div class="portal-hero">
       <div class="wrap portal-hero-inner">
-        <h1>{{TITLE}}</h1>
+        <div><h1>{{TITLE}}</h1><p class="brief-intro">{{DESCRIPTION}}</p></div>
         <nav aria-label="On this page"><a href="#latest-reports">Latest reports</a><a href="#fact-check">Fact checks</a><a href="#editorial">Our sources</a></nav>
       </div>
     </div>
     <div class="wrap portal-content">
       <section aria-labelledby="news-title">
         <div class="section-head news-head portal-section-head">
-          <div><h2 id="news-title">Top stories</h2><p class="muted news-status" id="news-status" role="status">Loading the briefing…</p></div>
-          <div class="news-actions">
-            <button class="primary" id="refresh-news" type="button">Refresh</button>
-          </div>
+          <div><h2 id="news-title">Developments to know</h2><p class="muted news-status" id="news-status" role="status">Loading the briefing…</p></div>
         </div>
         <div class="result-list portal-top-stories" id="news-list"></div>
         <section class="portal-reports" id="latest-reports" aria-labelledby="news-recent-title">
           <div class="news-recent" id="news-recent" hidden>
             <div class="portal-reports-head">
-              <h2 id="news-recent-title">Latest reports</h2>
-              <button class="text-btn" id="shuffle-news" type="button" disabled>Shuffle stories</button>
+              <h2 id="news-recent-title">Explore the updates</h2>
             </div>
+            <label class="brief-search" for="briefing-query">Find a place or subject
+              <input type="search" id="briefing-query" placeholder="Search this briefing" maxlength="160">
+            </label>
             <div class="region-options news-filters" id="news-filters" aria-label="Filter latest reports"></div>
+            <a class="text-btn" id="explore-query" hidden></a>
             <p class="portal-report-count" id="news-report-count" role="status"></p>
             <div class="result-list portal-latest" id="news-recent-list"></div>
             <button class="text-btn news-more" id="news-more" type="button" hidden>Show more reports</button>

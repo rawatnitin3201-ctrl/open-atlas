@@ -1,7 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
 const edition = params.get('edition') === 'india' ? 'india' : 'world';
-const editionName = edition === 'india' ? 'India' : 'World News';
+const editionName = edition === 'india' ? 'India briefing' : 'World briefing';
 const status = $('#story-status');
 const back = $('#story-back');
 
@@ -43,7 +43,7 @@ function showRelated(reports) {
 async function showStory() {
   const url = params.get('url');
   if (!url) {
-    status.textContent = 'Choose a story from the news front page.';
+    status.textContent = 'Choose an update from the briefing.';
     return;
   }
   try {
@@ -64,12 +64,12 @@ async function showStory() {
       time.textContent = `Published ${published}`;
       time.hidden = false;
     }
-    const summary = story?.summary || story?.detail || (story ? 'The original article has the full details.' :
+    const summary = story?.expandedDetail || story?.summary || story?.detail || (story ? 'The original article has the full details.' :
       'This report is outside the current briefing. You can still open the original article.');
     $('#story-summary').textContent = summary;
     if (story?.summary || story?.detail) {
       const note = $('#story-note');
-      note.textContent = story.summary ? 'AI brief based on the linked report.' : 'Excerpt from the linked report.';
+      note.textContent = !story.expandedDetail && story.summary ? 'AI brief based on the linked report.' : 'Excerpt from the linked report.';
       note.hidden = false;
     }
     const source = $('#story-source');
@@ -95,7 +95,7 @@ async function showStory() {
     $('#story').hidden = false;
     status.hidden = true;
   } catch {
-    status.textContent = 'This story could not be loaded. Return to the news front page and try again.';
+    status.textContent = 'This update could not be loaded. Return to the briefing and try again.';
   }
 }
 

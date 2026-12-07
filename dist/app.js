@@ -246,6 +246,8 @@ function initializeExplorer() {
   }
 
   $('#search-form').addEventListener('submit', (event) => { event.preventDefault(); search(queryInput.value); });
+  const requestedTopic = new URLSearchParams(globalThis.location?.search).get('q');
+  if (requestedTopic) search(requestedTopic.slice(0, 160));
   for (const button of document.querySelectorAll('[data-query]')) {
     button.addEventListener('click', () => search(button.dataset.query));
   }
@@ -279,7 +281,7 @@ const editionPage = $('main[data-edition]');
 const edition = editionPage?.dataset.edition === 'india' ? 'india' : 'world';
 const endpoint = edition === 'india' ? '/api/india-news' : '/api/world-news';
 const newsStatus = $('#news-status');
-const refreshNews = $('#refresh-news');
+const briefingQuery = $('#briefing-query');
 const shuffleNews = $('#shuffle-news');
 const aiOptions = $('#news-ai-options');
 const aiButton = $('#enable-news-ai');
@@ -386,10 +388,11 @@ function displayNews(stories, lead = false) {
 function displayRecentReports() {
   const displayed = new Set(shownStories.map(({url}) => url));
   const recent = (shuffledReports || availableStories).filter(({url}) => !displayed.has(url));
-  recentSection.hidden = recent.length === 0;
-  if (!recent.length) return;
+  recentSection.hidden = editionPage ? !availableStories.length : !recent.length;
+  if (recentSection.hidden) return;
 
-  const topics = [...new Set(recent.flatMap(({topics}) => topics || []))].sort();
+  const pool = editionPage ? availableStories : recent;
+  const topics = [...new Set(pool.flatMap(({topics}) => topics || []))].sort();
   if (!topics.includes(recentFilter)) recentFilter = '';
   filterList.replaceChildren();
   for (const topic of ['', ...topics]) {
@@ -404,12 +407,21 @@ function displayRecentReports() {
     });
     filterList.append(button);
   }
-  const matching = recentFilter ? recent.filter(({topics}) => topics?.includes(recentFilter)) : recent;
+  const query = briefingQuery?.value.trim().toLowerCase() || '';
+  const candidates = query || recentFilter ? pool : recent;
+  const matching = candidates.filter((story) => (!recentFilter || story.topics?.includes(recentFilter)) &&
+    (!query || [story.title, story.detail, ...(story.topics || [])].join(' ').toLowerCase().includes(query)));
+  const explore = $('#explore-query');
+  if (explore) {
+    explore.hidden = !query;
+    explore.textContent = 'Explore this topic in the knowledge library';
+    explore.href = '/?' + new URLSearchParams({q: briefingQuery.value.trim()});
+  }
   const visible = matching.slice(0, recentLimit);
   recentList.replaceChildren(...visible.map((story) => newsCard(story)));
   if (reportCount) {
     const label = matching.length === 1 ? 'report' : 'reports';
-    reportCount.textContent = `Showing ${visible.length} of ${matching.length} ${label}`;
+    reportCount.textContent = matching.length ? `Showing ${visible.length} of ${matching.length} ${label}` : 'No matching updates in this selection.';
   }
   showMore.hidden = matching.length <= pageSize;
   showMore.textContent = matching.length > recentLimit ? 'Show more reports' : 'Show fewer reports';
@@ -447,34 +459,30 @@ function readBriefing() {
   return newsRequest;
 }
 
-async function updateNews({manual = false} = {}) {
+async function updateNews() {
   if (newsLoading) return;
   newsLoading = true;
-  refreshNews.disabled = true;
-  if (manual) newsStatus.textContent = 'Checking for new reports…';
   try {
     const {stories, topStories, checkedAt, stale, hostedAI} = await readBriefing();
     if (!Array.isArray(stories) || !stories.length) throw new Error('No current stories');
     availableStories = stories;
     shuffledReports = undefined;
-    if (editionPage) shuffleNews.textContent = 'Shuffle stories';
     const byUrl = new Map(stories.map((story) => [story.url, story]));
     const ranked = (topStories || []).map((url) => byUrl.get(url)).filter(Boolean);
     displayNews(ranked.length ? ranked : stories.slice(0, 3), true);
-    shuffleNews.disabled = editionPage ? stories.length - shownStories.length <= 1 : stories.length <= 1;
+    if (shuffleNews) shuffleNews.disabled = stories.length <= 1;
     const checked = newsDate.format(new Date(checkedAt));
     newsStatus.textContent = stale ? `Showing earlier reports · Last successful check ${checked}` : `Sources checked ${checked}`;
     if (!hostedAI) offerLocalBriefs();
   } catch {
     newsStatus.textContent = shownStories.length ? 'Could not reach the feeds. Showing the previous reports.' :
-      'Reports are temporarily unavailable. Try Refresh in a moment.';
+      'Reports are temporarily unavailable. The site will check again automatically.';
   } finally {
     newsLoading = false;
-    refreshNews.disabled = false;
   }
 }
 
-shuffleNews.addEventListener('click', () => {
+shuffleNews?.addEventListener('click', () => {
   if (!editionPage) {
     displayNews(chooseStories());
     return;
@@ -499,7 +507,7 @@ showMore.addEventListener('click', () => {
   displayRecentReports();
   if (expanding) recentList.querySelectorAll('.news-headline')[firstNewReport]?.focus();
 });
-refreshNews.addEventListener('click', () => updateNews({manual: true}));
+briefingQuery?.addEventListener('input', () => { recentLimit = pageSize; displayRecentReports(); });
 aiButton.addEventListener('click', enableLocalBriefs);
 updateNews();
 const updateInterval = 10 * 60 * 1000;
@@ -511,7 +519,8 @@ function scheduleNews() {
   const delay = Math.max(0, updateInterval - (Date.now() - lastPoll));
   newsTimer = setTimeout(() => {
     lastPoll = Date.now();
-    readBriefing().catch(() => { /* Keep the current briefing visible until the next manual refresh. */ });
+    if (shownStories.length) readBriefing().catch(() => {});
+    else updateNews();
     scheduleNews();
   }, delay);
 }

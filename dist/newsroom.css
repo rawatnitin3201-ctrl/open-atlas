@@ -366,6 +366,9 @@
   overflow-wrap: anywhere;
 }
 
+.brief-intro { max-width: 54ch; margin: .7rem 0 0; line-height: 1.55; }
+.brief-search { display: grid; gap: .45rem; max-width: 40rem; margin: 1rem 0; font-weight: 650; }
+.brief-search input { width: 100%; padding: .8rem 1rem; border: 1px solid #78938a; background: #fff; border-radius: .35rem; font: inherit; font-weight: 400; }
 .report-photo { margin: 0 0 .9rem; }
 .report-photo img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 4px; background: #e6eeea; }
 .report-photo figcaption { margin-top: .28rem; font-size: .8rem; color: #4c635c; }

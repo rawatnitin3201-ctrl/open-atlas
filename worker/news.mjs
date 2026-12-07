@@ -71,15 +71,15 @@ function reportImage(item, publisher) {
   return candidates.sort((a, b) => b.width - a.width)[0];
 }
 
-function reportDetails(item, title) {
+function reportDetails(item, title, limit = 320) {
   const description = item.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '';
   const clean = decode(description).replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi, ' ')
     .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   const normalized = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   if (!clean || normalized(clean) === normalized(title)) return '';
-  if (clean.length <= 320) return clean;
-  const end = clean.slice(0, 320).lastIndexOf(' ');
-  return `${clean.slice(0, end > 0 ? end : 320)}…`;
+  if (clean.length <= limit) return clean;
+  const end = clean.slice(0, limit).lastIndexOf(' ');
+  return `${clean.slice(0, end > 0 ? end : limit)}…`;
 }
 
 export function parseFeed(xml, publisher, now = Date.now()) {
@@ -92,7 +92,9 @@ export function parseFeed(xml, publisher, now = Date.now()) {
     const labels = [...item.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/gi)].map((match) => decode(match[1]));
     if ([title, ...labels].some((label) => /^(?:\[\s*)?(?:sponsored(?: content| post)?|advertorial|paid (?:post|content|partnership)|partner content)(?:\s*[\]:|–—-]|$)/i.test(label))) continue;
     if (title && url && published <= now + fiveMinutes && published >= now - 7 * day) {
-      stories.push({title, url, image: reportImage(item, publisher), detail: reportDetails(item, title), publisher: publisher.name,
+      const detail = reportDetails(item, title);
+      const expandedDetail = detail.endsWith('…') ? reportDetails(item, title, 700) : undefined;
+      stories.push({title, url, image: reportImage(item, publisher), detail, expandedDetail, publisher: publisher.name,
         publishedAt: new Date(published).toISOString(), topics: publisher.topic ? [publisher.topic] : [], official: !!publisher.official});
     }
   }
