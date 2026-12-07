@@ -67,6 +67,42 @@ async function fetchFeed(publisher, now) {
   return parseFeed(await response.text(), publisher, now);
 }
 
+const commonHeadlineWords = new Set([
+  'about', 'after', 'again', 'amid', 'before', 'being', 'could', 'first', 'from', 'have', 'into',
+  'latest', 'more', 'news', 'over', 'report', 'reports', 'says', 'than', 'that', 'their', 'them',
+  'they', 'this', 'what', 'when', 'where', 'while', 'will', 'with', 'world', 'would', 'years',
+]);
+const majorDevelopments = /\b(?:airstrikes?|ceasefire|coup|earthquake|elections?|evacuat\w*|floods?|hurricane|outbreak|peace talks|sanctions|state of emergency|trade deal|tsunami|wildfires?)\b/i;
+
+export function topStoryUrls(stories, now = Date.now()) {
+  const reports = stories.map((story) => ({
+    story,
+    words: new Set((story.title.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || [])
+      .filter((word) => !commonHeadlineWords.has(word))),
+    published: Date.parse(story.publishedAt),
+  }));
+  const related = (first, second) => {
+    if (Math.abs(first.published - second.published) > day) return false;
+    const shared = [...first.words].filter((word) => second.words.has(word)).length;
+    return shared >= 3 && shared / Math.min(first.words.size, second.words.size) >= 0.6;
+  };
+  for (const report of reports) {
+    const otherSources = new Set(reports.filter((other) => other.story.publisher !== report.story.publisher &&
+      related(report, other)).map(({story}) => story.publisher));
+    const hoursOld = Math.max(0, (now - report.published) / (60 * 60 * 1000));
+    report.score = 18 * Math.exp(-hoursOld / 18) + Math.min(otherSources.size, 2) * 5 +
+      (majorDevelopments.test(report.story.title) ? 2 : 0) + (report.story.detail ? 1 : 0);
+  }
+  reports.sort((a, b) => b.score - a.score || b.published - a.published || a.story.url.localeCompare(b.story.url));
+  const selected = [];
+  for (const report of reports) {
+    if (selected.some((other) => related(report, other))) continue;
+    selected.push(report);
+    if (selected.length === 3) break;
+  }
+  return selected.map(({story}) => story.url);
+}
+
 async function addHostedBriefs(stories, apiKey) {
   if (!apiKey) return false;
   const candidates = stories.filter((story) => story.detail.length > 25).slice(0, 10);
@@ -114,8 +150,9 @@ export async function newsResponse(env = {}) {
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const activePublishers = new Set(stories.map((story) => story.publisher)).size;
   if (stories.length) {
+    const topStories = topStoryUrls(stories, now);
     const hostedAI = await addHostedBriefs(stories, env.OPENAI_API_KEY);
-    const body = {stories, activePublishers, publisherCount: publishers.length, checkedAt: new Date(now).toISOString(), stale: false, hostedAI};
+    const body = {stories, topStories, activePublishers, publisherCount: publishers.length, checkedAt: new Date(now).toISOString(), stale: false, hostedAI};
     recent = {checkedAt: now, body};
     return Response.json(body);
   }

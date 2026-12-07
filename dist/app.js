@@ -276,7 +276,9 @@ const aiConfig = {type: 'tldr', format: 'plain-text', length: 'medium', outputLa
 const aiBriefs = new Map();
 let availableStories = [];
 let shownStories = [];
+let hasLeadStory = false;
 let newsLoading = false;
+let newsRequest;
 let summarizer;
 let aiChecked = false;
 
@@ -324,9 +326,10 @@ async function showLocalBrief(story, detail, label) {
   }
 }
 
-function displayNews(stories) {
+function displayNews(stories, lead = false) {
+  hasLeadStory = lead;
   shownStories = stories;
-  newsList.replaceChildren(...stories.map((story) => {
+  newsList.replaceChildren(...stories.map((story, index) => {
     const card = element('article', 'result news-card');
     const headline = element('h3', '', story.title);
     const published = element('time', '', newsDate.format(new Date(story.publishedAt)));
@@ -335,6 +338,10 @@ function displayNews(stories) {
     const meta = element('div', 'news-date');
     meta.append(published, label);
     const detail = element('p', 'news-detail', story.summary || story.detail || 'Open the original report for the latest details.');
+    if (lead && index === 0) {
+      card.classList.add('news-lead');
+      card.append(element('span', 'news-lead-label', 'Top story'));
+    }
     card.append(meta, headline, detail, sourceLink('Read the reporting', story.url, 'read'));
     showLocalBrief(story, detail, label);
     return card;
@@ -348,7 +355,7 @@ async function enableLocalBriefs() {
     summarizer = await globalThis.Summarizer.create(aiConfig);
     aiButton.hidden = true;
     aiStatus.textContent = 'AI briefs enabled on this device.';
-    displayNews(shownStories);
+    displayNews(shownStories, hasLeadStory);
   } catch {
     aiButton.disabled = false;
     aiStatus.textContent = 'On-device summaries are unavailable right now.';
@@ -362,8 +369,14 @@ async function offerLocalBriefs() {
     const status = await globalThis.Summarizer.availability(aiConfig);
     if (status === 'unavailable') return;
     aiOptions.hidden = false;
-    if (status === 'available') await enableLocalBriefs();
   } catch { /* Publisher details remain available. */ }
+}
+
+function readBriefing() {
+  if (!newsRequest) {
+    newsRequest = readJson('/api/world-news', AbortSignal.timeout(16500)).finally(() => { newsRequest = undefined; });
+  }
+  return newsRequest;
 }
 
 async function updateNews({manual = false} = {}) {
@@ -372,12 +385,12 @@ async function updateNews({manual = false} = {}) {
   refreshNews.disabled = true;
   if (manual) newsStatus.textContent = 'Checking for new reports…';
   try {
-    const payload = await readJson('/api/world-news', AbortSignal.timeout(16500));
-    const {stories, checkedAt, stale, hostedAI} = payload;
+    const {stories, topStories, checkedAt, stale, hostedAI} = await readBriefing();
     if (!Array.isArray(stories) || !stories.length) throw new Error('No current stories');
-    const changed = JSON.stringify(stories) !== JSON.stringify(availableStories);
     availableStories = stories;
-    if (!shownStories.length || (changed && !newsList.contains(document.activeElement))) displayNews(chooseStories());
+    const byUrl = new Map(stories.map((story) => [story.url, story]));
+    const ranked = (topStories || []).map((url) => byUrl.get(url)).filter(Boolean);
+    displayNews(ranked.length ? ranked : stories.slice(0, 3), true);
     shuffleNews.disabled = stories.length <= 1;
     const checked = newsDate.format(new Date(checkedAt));
     newsStatus.textContent = stale ? `Showing earlier reports · Last successful check ${checked}` : `Latest check ${checked}`;
@@ -404,7 +417,7 @@ function scheduleNews() {
   const delay = Math.max(0, updateInterval - (Date.now() - lastPoll));
   newsTimer = setTimeout(() => {
     lastPoll = Date.now();
-    updateNews();
+    readBriefing().catch(() => { /* Keep the current briefing visible until the next manual refresh. */ });
     scheduleNews();
   }, delay);
 }
