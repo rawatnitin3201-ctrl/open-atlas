@@ -7,6 +7,7 @@
   <title>Story brief | Open Atlas</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/newsroom.css">
+  <script src="/report-image.js" defer></script>
   <script src="/story.js" defer></script>
 </head>
 <body class="portal-page story-page">
@@ -34,6 +35,8 @@
       </section>
       <div class="story-source-panel">
         <a class="primary story-source" id="story-source" target="_blank" rel="noopener" hidden>Read the original report</a>
+        <button class="text-btn" id="copy-story" type="button">Copy story link</button>
+        <span id="copy-status" role="status"></span>
         <details id="source-details" hidden>
           <summary>Source details</summary>
           <dl>

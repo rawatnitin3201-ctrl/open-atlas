@@ -366,6 +366,14 @@
   overflow-wrap: anywhere;
 }
 
+.report-photo { margin: 0 0 .9rem; }
+.report-photo img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 4px; background: #e6eeea; }
+.report-photo figcaption { margin-top: .28rem; font-size: .8rem; color: #4c635c; }
+.report-photo figcaption a { color: inherit; }
+.story-page .report-photo img { max-height: 31rem; object-fit: contain; }
+.portal-top-stories .news-card:not(.news-lead) .report-photo img,
+.portal-latest .report-photo img { max-height: 13.5rem; }
+#copy-story { margin: .45rem .7rem; }
 .story-related {
   margin-top: 2rem;
 }

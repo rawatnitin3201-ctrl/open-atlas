@@ -369,6 +369,7 @@ function newsCard(story, lead = false) {
   }
   const link = sourceLink(story.official ? 'Read the official release' : 'Read the reporting', story.url, 'read');
   link.title = story.publisher;
+  if (editionPage && story.image) card.append(reportFigure(story, lead));
   card.append(meta, headline, detail, link);
   showLocalBrief(story, detail, label);
   return card;

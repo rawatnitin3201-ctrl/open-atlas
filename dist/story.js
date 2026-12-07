@@ -7,6 +7,14 @@ const back = $('#story-back');
 
 back.href = edition === 'india' ? '/india' : '/news';
 back.textContent = `Back to ${editionName}`;
+$('#copy-story').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(location.href.split('#')[0]);
+    $('#copy-status').textContent = 'Link copied.';
+  } catch {
+    $('#copy-status').textContent = 'Copy the link from your address bar.';
+  }
+});
 
 function showRelated(reports) {
   if (!Array.isArray(reports) || reports.length === 0) return;
@@ -48,6 +56,7 @@ async function showStory() {
     $('#story-category').textContent = [editionName, story?.topics?.[0]].filter(Boolean).join(' · ');
     $('#story-title').textContent = story?.title || 'Read the original reporting';
     document.title = `${$('#story-title').textContent} | Open Atlas`;
+    if (story?.image) $('#story-title').after(reportFigure(story, true));
     if (story?.publishedAt) {
       const time = $('#story-time');
       time.dateTime = story.publishedAt;

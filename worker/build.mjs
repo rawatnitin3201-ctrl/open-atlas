@@ -10,6 +10,7 @@ for (const [path, file, contentType] of [
   ['/newsroom.css', 'newsroom.css', 'text/css; charset=utf-8'],
   ['/app.js', 'app.js', 'text/javascript; charset=utf-8'],
   ['/story.js', 'story.js', 'text/javascript; charset=utf-8'],
+  ['/report-image.js', 'report-image.js', 'text/javascript; charset=utf-8'],
   ['/globe.png', 'globe.png', 'image/png'],
 ]) {
   const content = await readFile(new URL(file, root));
