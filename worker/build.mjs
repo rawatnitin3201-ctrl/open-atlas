@@ -12,6 +12,9 @@ for (const [path, file, contentType] of [
   ['/story.js', 'story.js', 'text/javascript; charset=utf-8'],
   ['/report-image.js', 'report-image.js', 'text/javascript; charset=utf-8'],
   ['/globe.png', 'globe.png', 'image/png'],
+  ['/globe.js', 'globe.js', 'text/javascript; charset=utf-8'],
+  ['/d3.min.js', 'd3.min.js', 'text/javascript; charset=utf-8'],
+  ['/countries.json', 'countries.json', 'application/json; charset=utf-8'],
 ]) {
   const content = await readFile(new URL(file, root));
   const binary = contentType.startsWith('image/');

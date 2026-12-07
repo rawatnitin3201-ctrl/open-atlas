@@ -8,6 +8,8 @@
   <title>Open Atlas — A world to discover</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
+  <script src="/d3.min.js" defer></script>
+  <script src="/globe.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -23,9 +25,9 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-layout">
         <div class="hero-copy">
-          <p class="eyebrow"><span aria-hidden="true">✦</span> The world knowledge explorer</p>
-          <h1 id="hero-title">A world to<br><em>discover.</em></h1>
-          <p class="intro">Follow your curiosity across cultures, ideas, and centuries. Start with a question or explore a topic.</p>
+          <p class="eyebrow">Geography &amp; public affairs</p>
+          <h1 id="hero-title">World atlas</h1>
+          <p class="intro">Explore places on the globe, search the knowledge library, or follow developments in the India and world briefings.</p>
           <form class="search" id="search-form" role="search">
             <span class="magnifier" aria-hidden="true"></span>
             <label class="sr" for="query">Search world knowledge</label>
@@ -38,7 +40,14 @@
           </form>
           <div class="quick" aria-label="Suggested searches"><span>Explore</span><button type="button" data-query="Silk Road">Silk Road</button><button type="button" data-query="Coral reef">Coral reefs</button><button type="button" data-query="Black hole">Black holes</button></div>
         </div>
-        <div class="hero-art" aria-hidden="true"><div class="globe-fallback"><span></span></div><img id="hero-image" src="globe.png" alt="" fetchpriority="high" hidden></div>
+        <section class="atlas-panel" aria-label="Interactive world atlas">
+          <canvas id="atlas-globe" width="640" height="640" tabindex="0" aria-label="Rotatable globe" aria-describedby="globe-help"></canvas>
+          <p id="globe-help">Drag or use the arrow keys to rotate. Select a place on the globe or from the list.</p>
+          <label for="atlas-place">Country or territory</label>
+          <select id="atlas-place" disabled><option>Loading places…</option></select>
+          <p id="atlas-facts" aria-live="polite"></p>
+          <div class="atlas-links"><a id="atlas-library" hidden>Explore in the library</a><a href="https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/">Map and data source</a></div>
+        </section>
       </div>
     </section>
 
