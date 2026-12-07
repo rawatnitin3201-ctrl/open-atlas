@@ -22,7 +22,7 @@
     <div class="portal-hero">
       <div class="wrap portal-hero-inner">
         <h1>{{TITLE}}</h1>
-        <nav aria-label="On this page"><a href="#latest-reports">Latest reports</a><a href="#editorial">How stories are selected</a></nav>
+        <nav aria-label="On this page"><a href="#latest-reports">Latest reports</a><a href="#fact-check">Fact checks</a><a href="#editorial">Our sources</a></nav>
       </div>
     </div>
     <div class="wrap portal-content">
@@ -48,9 +48,13 @@
         </section>
         <p class="news-ai-options" id="news-ai-options" hidden><button class="text-btn" id="enable-news-ai" type="button">Enable AI briefs on this device</button><span id="news-ai-status" role="status"></span></p>
       </section>
+      <section class="portal-method" id="fact-check">
+        <h2>Claim in focus</h2>
+        <div>{{CLAIM_CHECK}}</div>
+      </section>
       <section class="portal-method" id="editorial" aria-labelledby="editorial-title">
         <h2 id="editorial-title">How stories are selected</h2>
-        <p>Open Atlas gathers reports from selected news feeds. Recent reporting and coverage by several outlets help determine the top stories. We suggest related reports by looking for similar headlines published around the same time. Each brief links to the original report and shows when it was published.</p>
+        <p>Fresh reporting and coverage across outlets help determine the top stories. Several outlets can repeat one source or disagree about the facts. Open a story’s coverage link to compare accounts. We omit items explicitly labelled as sponsored in the feed title or category. Undisclosed payments cannot be detected from feed data.</p>
       </section>
     </div>
   </main>

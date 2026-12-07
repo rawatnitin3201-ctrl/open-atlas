@@ -356,6 +356,12 @@ function newsCard(story, lead = false) {
   const label = element('span', '', labelText);
   const meta = element('div', 'news-date');
   meta.append(published, label);
+  if (Number.isInteger(story.otherOutlets)) {
+    const count = story.otherOutlets;
+    const comparison = element('a', 'coverage-link', count ? `Similar coverage · ${count} other ${count === 1 ? 'outlet' : 'outlets'}` : 'One outlet found');
+    comparison.href = readBrief.href + '#coverage';
+    meta.append(comparison);
+  }
   const detail = element('p', 'news-detail', story.summary || story.detail || 'Open the original report for the latest details.');
   if (lead) {
     card.classList.add('news-lead');

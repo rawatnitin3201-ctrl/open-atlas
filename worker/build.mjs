@@ -24,7 +24,10 @@ for (const [path, edition, title, description] of [
   const body = editionTemplate.replaceAll('{{TITLE}}', title).replaceAll('{{DESCRIPTION}}', description)
     .replaceAll('{{EDITION}}', edition).replace('{{WORLD_CURRENT}}', edition === 'world' ? ' aria-current="page"' : '')
     .replace('{{INDIA_CURRENT}}', edition === 'india' ? ' aria-current="page"' : '');
-  files[path] = {contentType: 'text/html; charset=utf-8', binary: false, body};
+  const claim = edition === 'india'
+    ? '<h3>Did a viral video show a real family confrontation in Bihar?</h3><p>In its 4 December 2026 investigation, Alt News traced the clip to a staged drama. The actors described filming the scene, and one posted behind-the-scenes footage.</p><a href="https://www.altnews.in/scripted-video-falsely-viral-as-distressed-father-confronting-spoilt-daughter-in-bihar/">See the interviews and footage</a>'
+    : '<h3>Does a revision to US growth figures show the original estimate was manipulated?</h3><p>On 2 December 2026, FactCheck.org found no evidence for that allegation. Its review explains how the statistics agency revises GDP as more data arrives and links to the agency’s records.</p><a href="https://www.factcheck.org/2026/12/trump-offers-no-evidence-to-support-his-claims-of-fake-gdp-figures/">Read the evidence behind the finding</a>';
+  files[path] = {contentType: 'text/html; charset=utf-8', binary: false, body: body.replace('{{CLAIM_CHECK}}', claim)};
 }
 const news = await readFile(new URL('news.mjs', import.meta.url), 'utf8');
 const worker = `${news}\nconst files = ${JSON.stringify(files)};\n${String.raw`

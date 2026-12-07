@@ -11,9 +11,11 @@ export const publishers = [
   {name: 'The Guardian', feed: 'https://www.theguardian.com/science/rss', domains: ['theguardian.com'], topic: 'Science'},
   {name: 'The Guardian', feed: 'https://www.theguardian.com/environment/rss', domains: ['theguardian.com'], topic: 'Climate & environment'},
   {name: 'UN News', feed: 'https://news.un.org/feed/subscribe/en/news/all/rss.xml', domains: ['news.un.org'], topic: 'Humanitarian affairs'},
+  {name: 'FactCheck.org', feed: 'https://www.factcheck.org/scicheck/feed/', domains: ['factcheck.org'], topic: 'Fact checks'},
 ];
 
 export const indiaPublishers = [
+  {name: 'Alt News', feed: 'https://www.altnews.in/type/fact-check/feed/', domains: ['altnews.in'], topic: 'Fact checks'},
   {name: 'The Hindu', feed: 'https://www.thehindu.com/news/national/feeder/default.rss', domains: ['thehindu.com'], topic: 'National'},
   {name: 'The Hindu', feed: 'https://www.thehindu.com/news/states/feeder/default.rss', domains: ['thehindu.com'], topic: 'States'},
   {name: 'The Hindu', feed: 'https://www.thehindu.com/business/Economy/feeder/default.rss', domains: ['thehindu.com'], topic: 'Economy'},
@@ -68,6 +70,8 @@ export function parseFeed(xml, publisher, now = Date.now()) {
       .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
     const url = articleUrl(decode(item.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] || ''), publisher.domains);
     const published = Date.parse(decode(item.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || ''));
+    const labels = [...item.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/gi)].map((match) => decode(match[1]));
+    if ([title, ...labels].some((label) => /^(?:\[\s*)?(?:sponsored(?: content| post)?|advertorial|paid (?:post|content|partnership)|partner content)(?:\s*[\]:|–—-]|$)/i.test(label))) continue;
     if (title && url && published <= now + fiveMinutes && published >= now - 7 * day) {
       stories.push({title, url, detail: reportDetails(item, title), publisher: publisher.name,
         publishedAt: new Date(published).toISOString(), topics: publisher.topic ? [publisher.topic] : [], official: !!publisher.official});
@@ -114,10 +118,9 @@ export function relatedReporting(story, coverage) {
   const related = [];
   for (const candidate of coverage) {
     if (sources.has(candidate.publisher) || candidate.official || !sameDevelopment(headline, headlineProfile(candidate))) continue;
-    const {title, url, publishedAt} = candidate;
-    related.push({title, url, publishedAt});
+    const {title, url, publishedAt, publisher, detail} = candidate;
+    related.push({title, url, publishedAt, publisher, detail});
     sources.add(candidate.publisher);
-    if (related.length === 3) break;
   }
   return related;
 }
@@ -203,6 +206,7 @@ export async function newsResponse(env = {}, edition = 'world') {
   const stories = [...unique.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const activePublishers = new Set(stories.map((story) => story.publisher)).size;
   if (stories.length) {
+    for (const story of stories) story.otherOutlets = relatedReporting(story, stories).length;
     const topStories = topStoryUrls(stories, now);
     const hostedAI = await addHostedBriefs(stories, env.OPENAI_API_KEY);
     const publisherCount = new Set(sourceList.map(({name}) => name)).size;
@@ -223,14 +227,10 @@ export async function storyResponse(params, env) {
   const originalUrl = requested.length <= 2400 && articleUrl(requested, sourceList.flatMap(({domains}) => domains));
   if (!originalUrl) return Response.json({error: 'Invalid source URL'}, {status: 400});
 
-  let stories = recentByEdition.get(edition)?.body.stories || [];
-  let story = stories.find(({url}) => url === originalUrl);
-  if (!story) {
-    const response = await newsResponse(env, edition);
-    if (response.ok) {
-      stories = (await response.json()).stories;
-      story = stories.find(({url}) => url === originalUrl);
-    }
-  }
-  return Response.json({originalUrl, story: story || null, related: story ? relatedReporting(story, stories) : []});
+  const response = await newsResponse(env, edition);
+  const briefing = response.ok ? await response.json() : {};
+  const stories = briefing.stories || [];
+  const story = stories.find(({url}) => url === originalUrl);
+  return Response.json({originalUrl, story: story || null, related: story ? relatedReporting(story, stories) : [],
+    checkedAt: briefing.checkedAt, activePublishers: briefing.activePublishers, publisherCount: briefing.publisherCount});
 }
