@@ -16,13 +16,13 @@ for (const [path, file, contentType] of [
 const news = await readFile(new URL('news.mjs', import.meta.url), 'utf8');
 const worker = `${news}\nconst files = ${JSON.stringify(files)};\n${String.raw`
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const {pathname} = new URL(request.url);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', {status: 405, headers: {Allow: 'GET, HEAD'}});
     }
     if (pathname === '/api/world-news') {
-      const response = await newsResponse();
+      const response = await newsResponse(env);
       response.headers.set('Cache-Control', 'no-store');
       return request.method === 'HEAD' ? new Response(null, response) : response;
     }
