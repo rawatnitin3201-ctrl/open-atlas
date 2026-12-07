@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore world knowledge across topics, regions, and languages with Open Atlas.">
+  <meta name="theme-color" content="#f8f6ef">
+  <title>Open Atlas — A world to discover</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top" id="top">
+    <div class="wrap bar">
+      <a class="brand" href="#top" aria-label="Open Atlas home"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a>
+      <nav aria-label="Main navigation"><a href="#topics">Topics</a><a href="#regions">Regions</a><a href="#sources">Sources</a></nav>
+      <button class="saved-btn" id="saved-open" type="button"><span aria-hidden="true">☆</span> Saved<span class="saved-count" id="saved-count" hidden></span></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow"><span aria-hidden="true">✦</span> The world knowledge explorer</p>
+          <h1 id="hero-title">A world to<br><em>discover.</em></h1>
+          <p class="intro">Follow your curiosity across cultures, ideas, and centuries. Start with a question or explore a topic.</p>
+          <form class="search" id="search-form" role="search">
+            <span class="magnifier" aria-hidden="true"></span>
+            <label class="sr" for="query">Search world knowledge</label>
+            <input type="search" id="query" name="q" placeholder="Try ‘history of writing’" maxlength="160" required>
+            <label class="sr" for="language">Wikipedia language</label>
+            <select id="language" name="lang" title="Wikipedia language">
+              <option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option><option value="pt">PT</option><option value="ar">AR</option><option value="hi">HI</option><option value="zh">ZH</option><option value="ja">JA</option><option value="sw">SW</option><option value="bn">BN</option><option value="de">DE</option><option value="id">ID</option>
+            </select>
+            <button class="primary" type="submit">Search</button>
+          </form>
+          <div class="quick" aria-label="Suggested searches"><span>Explore</span><button type="button" data-query="Silk Road">Silk Road</button><button type="button" data-query="Coral reef">Coral reefs</button><button type="button" data-query="Black hole">Black holes</button></div>
+        </div>
+        <div class="hero-art" aria-hidden="true"><div class="globe-fallback"><span></span></div><img id="hero-image" src="globe.png" alt="" fetchpriority="high" hidden></div>
+      </div>
+    </section>
+
+    <section class="wrap results section" id="results" aria-labelledby="results-title" hidden>
+      <div class="section-head"><div><p class="eyebrow">Knowledge search</p><h2 id="results-title" tabindex="-1">Search results</h2></div><button class="text-btn" id="clear-results" type="button">Clear results</button></div>
+      <p id="search-status" class="muted" role="status"></p>
+      <div id="result-list" class="result-list"></div>
+      <div id="external-links" class="external-links"></div>
+    </section>
+
+    <section class="wrap section" id="topics" aria-labelledby="topics-title">
+      <div class="section-head"><div><p class="eyebrow">Find your starting point</p><h2 id="topics-title">Explore by topic</h2></div><button class="text-btn surprise" type="button" id="surprise"><span aria-hidden="true">✧</span> Surprise me</button></div>
+      <div class="topic-grid" id="topic-grid"></div>
+    </section>
+
+    <section class="region-band" id="regions" aria-labelledby="regions-title">
+      <div class="wrap section">
+        <div class="section-head"><div><p class="eyebrow">Around the globe</p><h2 id="regions-title">Explore by region</h2></div></div>
+        <div class="region-options" id="region-options" aria-label="Select a region"></div>
+        <div class="result-list region-list" id="region-list"></div>
+      </div>
+    </section>
+
+    <section class="wrap section sources" id="sources" aria-labelledby="sources-title">
+      <p class="eyebrow">Keep exploring</p><h2 id="sources-title">Follow the sources</h2>
+      <p class="muted">Search encyclopedia articles and book records. Each result links to its original source.</p>
+      <div class="source-grid">
+        <a href="https://www.wikipedia.org/" target="_blank" rel="noopener"><strong>Wikipedia</strong><span>Encyclopedia articles in multiple languages</span></a>
+        <a href="https://openlibrary.org/" target="_blank" rel="noopener"><strong>Open Library</strong><span>Book records from the Internet Archive</span></a>
+        <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener"><strong>Wikimedia Commons</strong><span>Open images, maps, recordings, and more</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="wrap footer-bar"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a><a class="text-btn" href="#top">Back to top</a></div></footer>
+
+  <dialog id="saved-dialog" aria-labelledby="saved-title">
+    <div class="section-head"><h2 id="saved-title">Saved reading</h2><form method="dialog"><button class="icon-btn" aria-label="Close saved reading">×</button></form></div>
+    <p class="muted" id="saved-empty">Save an article or book to find it here later. Saved items stay in this browser.</p>
+    <div class="result-list" id="saved-list"></div>
+  </dialog>
+</body>
+</html>

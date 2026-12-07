@@ -1,0 +1,265 @@
+const topics = [
+  ['Science', 'From atoms to galaxies', '⚛', '#dcebea', '#285763'],
+  ['History', 'People and turning points', '◷', '#f0e3cf', '#80542b'],
+  ['Art & Culture', 'Ideas, rituals, and expression', '✿', '#f0dfe0', '#834954'],
+  ['Nature', 'Life and the living planet', '❧', '#e2ebd7', '#4b6343'],
+  ['Technology', 'Tools that shape our lives', '⚙', '#dde4f0', '#475d83'],
+  ['Geography', 'Places and landscapes', '◎', '#dcebe7', '#32665c'],
+  ['Society', 'How people live together', '☷', '#eee5d4', '#745f3c'],
+  ['Philosophy', 'Big questions and ideas', '✦', '#eae2f0', '#694c80'],
+];
+
+const atlas = [
+  ['Africa', 'History', 'Timbuktu', 'A city in Mali with a long history of trade, scholarship, and manuscript collections.'],
+  ['Africa', 'Art & Culture', 'Great Zimbabwe', 'Stone ruins in southern Africa preserve the remains of a medieval trading capital.'],
+  ['Africa', 'Nature', 'Serengeti', 'A savanna ecosystem known for the migration of wildebeest and other grazing animals.'],
+  ['Asia', 'History', 'Silk Road', 'Overland and maritime routes that carried goods and ideas across Eurasia and beyond.'],
+  ['Asia', 'Society', 'Panchayati raj', 'A system of local self-government in rural India.'],
+  ['Asia', 'Philosophy', 'Confucianism', 'An East Asian tradition concerned with ethics, learning, family, and public life.'],
+  ['Europe', 'Science', 'Marie Curie', 'A physicist and chemist who helped establish the study of radioactivity.'],
+  ['Europe', 'Technology', 'Printing press', 'Printing machines transformed how texts could be reproduced and circulated.'],
+  ['Europe', 'Art & Culture', 'Alhambra', 'A palace and fortress complex in Granada with courtyards, gardens, and intricate tilework.'],
+  ['North America', 'History', 'Cahokia', 'The archaeological remains of a major Indigenous city in the Mississippi River valley.'],
+  ['North America', 'Geography', 'Great Lakes', 'Five connected freshwater lakes shared by Canada and the United States.'],
+  ['North America', 'Technology', 'ARPANET', 'An early packet-switching network that helped pave the way for the internet.'],
+  ['South America', 'History', 'Inca Empire', 'An Andean state connected by extensive roads and administered from Cusco.'],
+  ['South America', 'Nature', 'Amazon rainforest', 'A vast tropical forest spanning multiple countries in the Amazon basin.'],
+  ['South America', 'Art & Culture', 'Andean textiles', 'Weaving traditions from the Andes with varied materials, techniques, and designs.', 'Andean_textiles'],
+  ['Oceania', 'Technology', 'Polynesian navigation', 'Wayfinders used stars, ocean swells, winds, and other cues to travel across the Pacific.'],
+  ['Oceania', 'Nature', 'Great Barrier Reef', 'A vast coral reef system off the coast of Queensland, Australia.'],
+  ['Oceania', 'Society', 'Māori culture', 'The customs, language, arts, and social traditions of the Māori people of Aotearoa New Zealand.'],
+  ['Antarctica', 'Geography', 'Antarctica', 'Earth’s southernmost continent contains most of the planet’s land ice.'],
+  ['Antarctica', 'Science', 'Ice core', 'Cylinders of ice preserve clues about past temperatures, snowfall, and atmospheric gases.'],
+  ['Antarctica', 'Society', 'Antarctic Treaty System', 'International agreements guide scientific cooperation and environmental protection in Antarctica.'],
+  ['Worldwide', 'Science', 'Black hole', 'A region of spacetime with a boundary beyond which light cannot escape.'],
+  ['Worldwide', 'Nature', 'Coral reef', 'A marine ecosystem formed by reef-building corals and the organisms they support.'],
+  ['Worldwide', 'History', 'History of writing', 'Writing systems emerged independently in several parts of the world.'],
+  ['Worldwide', 'Philosophy', 'Ethics', 'The branch of philosophy that studies moral questions about conduct and values.'],
+].map(([region, topic, title, description, slug]) => ({
+  region, topic, title, description, source: 'Wikipedia',
+  url: `https://en.wikipedia.org/wiki/${encodeURIComponent(slug || title.replaceAll(' ', '_'))}`,
+}));
+
+const $ = (selector) => document.querySelector(selector);
+const language = $('#language');
+const queryInput = $('#query');
+const resultSection = $('#results');
+const resultTitle = $('#results-title');
+const resultList = $('#result-list');
+const searchStatus = $('#search-status');
+const externalLinks = $('#external-links');
+const dialog = $('#saved-dialog');
+const heroImage = $('#hero-image');
+const storageKey = 'open-atlas-reading-v1';
+let activeSearch;
+let activeRegion = 'Africa';
+let saved = [];
+
+function showHeroImage() {
+  heroImage.hidden = false;
+  heroImage.parentElement.classList.add('has-image');
+}
+if (heroImage.complete && heroImage.naturalWidth) showHeroImage();
+else heroImage.addEventListener('load', showHeroImage, {once: true});
+
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  if (Array.isArray(stored)) {
+    saved = stored.filter((item) => item && typeof item.title === 'string' &&
+      typeof item.url === 'string' && /^https:\/\/([a-z-]+\.wikipedia\.org\/wiki\/|openlibrary\.org\/works\/)/.test(item.url));
+  }
+} catch { /* Local storage may be unavailable in private browsing. */ }
+
+function element(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content) node.textContent = content;
+  return node;
+}
+
+function sourceLink(label, url, className) {
+  const link = element('a', className, label);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
+}
+
+function updateBookmark(button, item) {
+  const marked = saved.some(({url}) => url === item.url);
+  button.textContent = marked ? '★' : '☆';
+  button.setAttribute('aria-pressed', String(marked));
+  button.setAttribute('aria-label', `${marked ? 'Remove from saved reading' : 'Save to reading list'}: ${item.title}`);
+  button.dataset.bookmark = item.url;
+}
+
+function setSavedCount() {
+  $('#saved-count').hidden = saved.length === 0;
+  $('#saved-count').textContent = saved.length;
+}
+
+function card(item) {
+  const article = element('article', 'result');
+  const bookmark = element('button', 'icon-btn');
+  bookmark.type = 'button';
+  updateBookmark(bookmark, item);
+  bookmark.addEventListener('click', () => {
+    const marked = saved.some(({url}) => url === item.url);
+    saved = marked ? saved.filter(({url}) => url !== item.url) : [...saved, item];
+    try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch { /* Keep the in-session list. */ }
+    setSavedCount();
+    for (const button of document.querySelectorAll('[data-bookmark]')) {
+      if (button.dataset.bookmark === item.url) updateBookmark(button, item);
+    }
+    if (dialog.open) {
+      showSaved();
+      ($('#saved-list button') || dialog.querySelector('form button')).focus();
+    }
+  });
+  article.append(element('span', 'kind', [item.source, item.topic || item.locale].filter(Boolean).join(' · ')),
+    bookmark, element('h3', '', item.title));
+  if (item.description) article.append(element('p', '', item.description));
+  article.append(sourceLink(item.source === 'Open Library' ? 'View book record' : 'Read article', item.url, 'read'));
+  return article;
+}
+
+function display(container, items) {
+  container.replaceChildren(...items.map(card));
+}
+
+function showSaved() {
+  $('#saved-empty').hidden = saved.length > 0;
+  display($('#saved-list'), saved);
+}
+
+async function readJson(url, signal) {
+  const response = await fetch(url, {signal});
+  if (!response.ok) throw new Error('Source unavailable');
+  return response.json();
+}
+
+async function wikipedia(query, lang, signal) {
+  const params = new URLSearchParams({action: 'query', format: 'json', formatversion: '2', origin: '*',
+    generator: 'search', gsrsearch: query, gsrnamespace: '0', gsrlimit: '9',
+    prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '2', exlimit: '9'});
+  const origin = `https://${lang}.wikipedia.org`;
+  const data = await readJson(`${origin}/w/api.php?${params}`, signal);
+  if (data.error) throw new Error('Wikipedia returned an error');
+  return (data.query?.pages || []).sort((a, b) => a.index - b.index).map((entry) => ({
+    title: entry.title, description: entry.extract?.trim(), source: 'Wikipedia', locale: lang.toUpperCase(),
+    url: `${origin}/wiki/${encodeURIComponent(entry.title.replaceAll(' ', '_'))}`,
+  }));
+}
+
+async function books(query, signal) {
+  const params = new URLSearchParams({q: query, limit: '3', fields: 'key,title,author_name,first_publish_year'});
+  const data = await readJson(`https://openlibrary.org/search.json?${params}`, signal);
+  return (data.docs || []).flatMap((book) => {
+    const key = book.key?.match(/^(?:\/works\/)?(OL\d+W)$/)?.[1];
+    if (!key || !book.title) return [];
+    return [{title: book.title, source: 'Open Library', url: `https://openlibrary.org/works/${key}`,
+      description: [book.author_name?.slice(0, 3).join(', '), book.first_publish_year].filter(Boolean).join(' · ')}];
+  });
+}
+
+function reveal(title) {
+  activeSearch?.abort();
+  resultTitle.textContent = title;
+  resultSection.hidden = false;
+  resultTitle.focus({preventScroll: true});
+  resultSection.scrollIntoView({block: 'start'});
+  resultList.replaceChildren();
+  externalLinks.replaceChildren();
+}
+
+async function search(rawQuery) {
+  const query = rawQuery.trim();
+  if (!query) { queryInput.focus(); return; }
+  queryInput.value = query;
+  const lang = language.value;
+  reveal(`Results for “${query}”`);
+  const controller = new AbortController();
+  activeSearch = controller;
+  const signal = controller.signal;
+  const local = lang === 'en' ? atlas.filter((entry) =>
+    [entry.title, entry.description, entry.region, entry.topic].some((value) => value.toLowerCase().includes(query.toLowerCase()))) : [];
+  display(resultList, local);
+  searchStatus.textContent = 'Searching Wikipedia and Open Library…';
+  const encoded = encodeURIComponent(query);
+  externalLinks.append(
+    sourceLink('Search Wikipedia directly', `https://${lang}.wikipedia.org/w/index.php?search=${encoded}`),
+    sourceLink('Search Open Library directly', `https://openlibrary.org/search?q=${encoded}`),
+    sourceLink('Find images and media', `https://commons.wikimedia.org/w/index.php?search=${encoded}&title=Special:MediaSearch&type=image`),
+  );
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  const providers = await Promise.allSettled([wikipedia(query, lang, signal), books(query, signal)]);
+  clearTimeout(timeout);
+  if (activeSearch !== controller || resultSection.hidden) return;
+  const remote = providers.flatMap((provider) => provider.status === 'fulfilled' ? provider.value : []);
+  const entries = [...new Map([...local, ...remote].map((item) => [item.url, item])).values()];
+  display(resultList, entries);
+  const count = entries.length ? `${entries.length} ${entries.length === 1 ? 'result' : 'results'}.` : 'No results found.';
+  const unavailable = providers.flatMap((provider, index) => provider.status === 'rejected' ? [['Wikipedia', 'Open Library'][index]] : []);
+  searchStatus.textContent = unavailable.length ? `${count} Could not reach ${unavailable.join(' or ')}. Try the direct source links below.` : count;
+}
+
+function browseTopic(topic) {
+  reveal(topic);
+  activeSearch = undefined;
+  const entries = atlas.filter((item) => item.topic === topic);
+  display(resultList, entries);
+  searchStatus.textContent = 'Selected articles to get you started.';
+  const explore = element('button', 'text-btn', `Search for more about ${topic}`);
+  explore.type = 'button';
+  explore.addEventListener('click', () => search(topic));
+  externalLinks.append(explore);
+}
+
+for (const [topic, detail, symbol, chip, ink] of topics) {
+  const button = element('button', 'topic');
+  button.type = 'button';
+  button.style.setProperty('--chip', chip);
+  button.style.setProperty('--icon', ink);
+  const icon = element('span', 'topic-icon', symbol);
+  icon.setAttribute('aria-hidden', 'true');
+  const label = element('span');
+  label.append(element('strong', '', topic), element('small', '', detail));
+  button.append(icon, label);
+  button.addEventListener('click', () => browseTopic(topic));
+  $('#topic-grid').append(button);
+}
+
+function showRegion() {
+  for (const button of $('#region-options').children) {
+    button.setAttribute('aria-pressed', String(button.textContent === activeRegion));
+  }
+  display($('#region-list'), atlas.filter((item) => item.region === activeRegion));
+}
+
+for (const region of new Set(atlas.map((item) => item.region))) {
+  const button = element('button', '', region);
+  button.type = 'button';
+  button.addEventListener('click', () => { activeRegion = region; showRegion(); });
+  $('#region-options').append(button);
+}
+
+$('#search-form').addEventListener('submit', (event) => { event.preventDefault(); search(queryInput.value); });
+for (const button of document.querySelectorAll('[data-query]')) {
+  button.addEventListener('click', () => search(button.dataset.query));
+}
+$('#clear-results').addEventListener('click', () => {
+  activeSearch?.abort();
+  activeSearch = undefined;
+  resultSection.hidden = true;
+  queryInput.focus();
+});
+$('#surprise').addEventListener('click', () => {
+  const item = atlas[Math.floor(Math.random() * atlas.length)];
+  reveal('A surprise from the atlas');
+  activeSearch = undefined;
+  searchStatus.textContent = `${item.topic} · ${item.region}`;
+  display(resultList, [item]);
+});
+$('#saved-open').addEventListener('click', () => { showSaved(); dialog.showModal(); });
+setSavedCount();
+showRegion();
