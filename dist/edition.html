@@ -3,41 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Read top stories and latest reports from across India on Open Atlas.">
-  <meta name="theme-color" content="#f8f6ef">
-  <title>India news — Open Atlas</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <meta name="theme-color" content="#173b48">
+  <title>{{TITLE}} | Open Atlas</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
-<body class="india-page">
+<body class="portal-page portal-{{EDITION}}">
   <a class="skip" href="#main">Skip to content</a>
   <header class="top" id="top">
-    <div class="wrap bar">
+    <div class="wrap bar portal-bar">
       <a class="brand" href="/" aria-label="Open Atlas home"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a>
-      <nav aria-label="Main navigation"><a href="/#world-news">World news</a><a href="/india" aria-current="page">India</a><a href="/#topics">Topics</a><a href="/#regions">Regions</a></nav>
+      <nav aria-label="Main navigation"><a href="/news"{{WORLD_CURRENT}}>World News</a><a href="/india"{{INDIA_CURRENT}}>India</a><a href="/#topics">Knowledge</a></nav>
     </div>
   </header>
-  <main id="main">
-    <section class="news-band india-news" id="india-news" data-feed="india" aria-labelledby="news-title">
-      <div class="wrap section">
-        <div class="section-head news-head">
-          <div><h1 id="news-title">India news</h1><p class="news-intro muted">Top stories and recent reporting from across India.</p></div>
+  <main id="main" data-edition="{{EDITION}}">
+    <div class="portal-hero">
+      <div class="wrap portal-hero-inner"><h1>{{TITLE}}</h1><p>{{DESCRIPTION}}</p></div>
+    </div>
+    <div class="wrap portal-content">
+      <section aria-labelledby="news-title">
+        <div class="section-head news-head portal-section-head">
+          <div><h2 id="news-title">Top stories</h2><p class="muted news-status" id="news-status" role="status">Loading the briefing…</p></div>
           <div class="news-actions">
             <button class="primary" id="refresh-news" type="button">Refresh</button>
             <button class="text-btn" id="shuffle-news" type="button" disabled>Shuffle stories</button>
           </div>
         </div>
-        <p class="muted news-status" id="news-status" role="status">Loading reports from India…</p>
-        <div class="result-list" id="news-list"></div>
+        <div class="result-list portal-top-stories" id="news-list"></div>
         <section class="news-recent" id="news-recent" aria-labelledby="news-recent-title" hidden>
-          <h2 id="news-recent-title">More from India</h2>
-          <div class="region-options news-filters" id="news-filters" aria-label="Filter India reporting"></div>
-          <div class="result-list" id="news-recent-list"></div>
+          <h2 id="news-recent-title">Latest reports</h2>
+          <div class="region-options news-filters" id="news-filters" aria-label="Filter latest reports"></div>
+          <div class="result-list portal-latest" id="news-recent-list"></div>
           <button class="text-btn news-more" id="news-more" type="button" hidden>Show more reports</button>
         </section>
         <p class="news-ai-options" id="news-ai-options" hidden><button class="text-btn" id="enable-news-ai" type="button">Enable AI briefs on this device</button><span id="news-ai-status" role="status"></span></p>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
   <footer><div class="wrap footer-bar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a><a class="text-btn" href="#top">Back to top</a></div></footer>
 </body>

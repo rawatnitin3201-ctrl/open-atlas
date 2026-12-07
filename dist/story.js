@@ -1,0 +1,53 @@
+const $ = (selector) => document.querySelector(selector);
+const params = new URLSearchParams(location.search);
+const edition = params.get('edition') === 'india' ? 'india' : 'world';
+const editionName = edition === 'india' ? 'India' : 'World News';
+const status = $('#story-status');
+const back = $('#story-back');
+
+back.href = edition === 'india' ? '/india' : '/news';
+back.textContent = `Back to ${editionName}`;
+
+async function showStory() {
+  const url = params.get('url');
+  if (!url) {
+    status.textContent = 'Choose a story from the news front page.';
+    return;
+  }
+  try {
+    const query = new URLSearchParams({edition, url});
+    const response = await fetch(`/api/story?${query}`, {signal: AbortSignal.timeout(16500)});
+    if (!response.ok) throw new Error('Story unavailable');
+    const {story, originalUrl} = await response.json();
+    if (!originalUrl) throw new Error('Source unavailable');
+
+    $('#story-category').textContent = [editionName, story?.topics?.[0]].filter(Boolean).join(' · ');
+    $('#story-title').textContent = story?.title || 'Read the original reporting';
+    document.title = `${$('#story-title').textContent} | Open Atlas`;
+    if (story?.publishedAt) {
+      const time = $('#story-time');
+      time.dateTime = story.publishedAt;
+      time.textContent = new Intl.DateTimeFormat(undefined, {dateStyle: 'long', timeStyle: 'short'}).format(new Date(story.publishedAt));
+      time.hidden = false;
+    }
+    const summary = story?.summary || story?.detail || (story ? 'The original article has the full details.' :
+      'This report is outside the current briefing. You can still open the original article.');
+    $('#story-summary').textContent = summary;
+    if (story?.summary) {
+      const note = $('#story-note');
+      note.textContent = 'AI brief based on the linked report.';
+      note.hidden = false;
+    }
+    const source = $('#story-source');
+    source.href = originalUrl;
+    if (story?.official) source.textContent = 'Read the official release';
+    if (story?.publisher) source.title = story.publisher;
+    source.hidden = false;
+    $('#story').hidden = false;
+    status.hidden = true;
+  } catch {
+    status.textContent = 'This story could not be loaded. Return to the news front page and try again.';
+  }
+}
+
+showStory();

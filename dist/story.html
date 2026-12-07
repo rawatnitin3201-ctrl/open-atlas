@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ef">
+  <title>Story brief | Open Atlas</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/story.js" defer></script>
+</head>
+<body class="portal-page story-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top" id="top">
+    <div class="wrap bar portal-bar">
+      <a class="brand" href="/" aria-label="Open Atlas home"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a>
+      <nav aria-label="Main navigation"><a href="/news">World News</a><a href="/india">India</a><a href="/#topics">Knowledge</a></nav>
+    </div>
+  </header>
+  <main class="wrap story-main" id="main">
+    <a id="story-back" class="text-btn" href="/news">Back to World News</a>
+    <article id="story" aria-labelledby="story-title" hidden>
+      <div class="story-kicker"><span id="story-category"></span><time id="story-time" hidden></time></div>
+      <h1 id="story-title"></h1>
+      <section class="story-copy" aria-labelledby="story-summary-title">
+        <h2 id="story-summary-title">What happened</h2>
+        <p id="story-summary"></p>
+        <p class="muted" id="story-note" hidden></p>
+      </section>
+      <a class="primary story-source" id="story-source" target="_blank" rel="noopener" hidden>Read the original report</a>
+    </article>
+    <p id="story-status" class="muted" role="status">Loading the story…</p>
+  </main>
+  <footer><div class="wrap footer-bar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a><a class="text-btn" href="#top">Back to top</a></div></footer>
+</body>
+</html>

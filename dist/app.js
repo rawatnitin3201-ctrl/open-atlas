@@ -274,7 +274,8 @@ const recentSection = $('#news-recent');
 const recentList = $('#news-recent-list');
 const filterList = $('#news-filters');
 const showMore = $('#news-more');
-const endpoint = $('#india-news') ? '/api/india-news' : '/api/world-news';
+const edition = $('main[data-edition]')?.dataset.edition === 'india' ? 'india' : 'world';
+const endpoint = edition === 'india' ? '/api/india-news' : '/api/world-news';
 const newsStatus = $('#news-status');
 const refreshNews = $('#refresh-news');
 const shuffleNews = $('#shuffle-news');
@@ -341,7 +342,10 @@ async function showLocalBrief(story, detail, label) {
 
 function newsCard(story, lead = false) {
   const card = element('article', 'result news-card');
-  const headline = element('h3', '', story.title);
+  const headline = element('h3');
+  const readBrief = element('a', 'news-headline', story.title);
+  readBrief.href = `/story?${new URLSearchParams({edition, url: story.url})}`;
+  headline.append(readBrief);
   const published = element('time', '', newsDate.format(new Date(story.publishedAt)));
   published.dateTime = story.publishedAt;
   const labelText = story.official ? (story.summary ? 'AI brief of official release' : 'Official release') :

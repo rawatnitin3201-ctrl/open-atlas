@@ -196,3 +196,18 @@ export async function newsResponse(env = {}, edition = 'world') {
   }
   return Response.json({error: 'Publisher feeds are temporarily unavailable.'}, {status: 503});
 }
+
+export async function storyResponse(params, env) {
+  const edition = params.get('edition') === 'india' ? 'india' : 'world';
+  const sourceList = edition === 'india' ? indiaPublishers : publishers;
+  const requested = params.get('url') || '';
+  const originalUrl = requested.length <= 2400 && articleUrl(requested, sourceList.flatMap(({domains}) => domains));
+  if (!originalUrl) return Response.json({error: 'Invalid source URL'}, {status: 400});
+
+  let story = recentByEdition.get(edition)?.body.stories.find(({url}) => url === originalUrl);
+  if (!story) {
+    const response = await newsResponse(env, edition);
+    if (response.ok) story = (await response.json()).stories.find(({url}) => url === originalUrl);
+  }
+  return Response.json({originalUrl, story: story || null});
+}
