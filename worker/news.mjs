@@ -1,16 +1,34 @@
 export const publishers = [
   {name: 'BBC News', feed: 'https://feeds.bbci.co.uk/news/world/rss.xml', domains: ['bbc.com', 'bbc.co.uk']},
+  {name: 'BBC News', feed: 'https://feeds.bbci.co.uk/news/world/europe/rss.xml', domains: ['bbc.com', 'bbc.co.uk'], topic: 'Europe'},
+  {name: 'BBC News', feed: 'https://feeds.bbci.co.uk/news/world/middle_east/rss.xml', domains: ['bbc.com', 'bbc.co.uk'], topic: 'Middle East'},
   {name: 'Al Jazeera', feed: 'https://www.aljazeera.com/xml/rss/all.xml', domains: ['aljazeera.com']},
-  {name: 'Africanews', feed: 'https://africanews.com/feed/rss', domains: ['africanews.com']},
+  {name: 'Africanews', feed: 'https://africanews.com/feed/rss', domains: ['africanews.com'], topic: 'Africa'},
   {name: 'ABC News Australia', feed: 'https://www.abc.net.au/news/feed/104217382/rss.xml', domains: ['abc.net.au']},
   {name: 'Le Monde', feed: 'https://www.lemonde.fr/en/international/rss_full.xml', domains: ['lemonde.fr']},
+  {name: 'CNA', feed: 'https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511', domains: ['channelnewsasia.com'], topic: 'Asia-Pacific'},
+  {name: 'The Guardian', feed: 'https://www.theguardian.com/world/americas/rss', domains: ['theguardian.com'], topic: 'Americas'},
+  {name: 'The Guardian', feed: 'https://www.theguardian.com/science/rss', domains: ['theguardian.com'], topic: 'Science'},
+  {name: 'The Guardian', feed: 'https://www.theguardian.com/environment/rss', domains: ['theguardian.com'], topic: 'Climate & environment'},
+  {name: 'UN News', feed: 'https://news.un.org/feed/subscribe/en/news/all/rss.xml', domains: ['news.un.org'], topic: 'Humanitarian affairs'},
+];
+
+export const indiaPublishers = [
+  {name: 'The Hindu', feed: 'https://www.thehindu.com/news/national/feeder/default.rss', domains: ['thehindu.com'], topic: 'National'},
+  {name: 'The Hindu', feed: 'https://www.thehindu.com/news/states/feeder/default.rss', domains: ['thehindu.com'], topic: 'States'},
+  {name: 'The Hindu', feed: 'https://www.thehindu.com/business/Economy/feeder/default.rss', domains: ['thehindu.com'], topic: 'Economy'},
+  {name: 'The Hindu', feed: 'https://www.thehindu.com/education/feeder/default.rss', domains: ['thehindu.com'], topic: 'Education'},
+  {name: 'The Indian Express', feed: 'https://indianexpress.com/section/india/feed/', domains: ['indianexpress.com'], topic: 'National'},
+  {name: 'NDTV.com', feed: 'https://feeds.feedburner.com/ndtvnews-india-news', domains: ['ndtv.com'], topic: 'National'},
+  {name: 'The News Minute', feed: 'https://www.thenewsminute.com/feed', domains: ['thenewsminute.com'], topic: 'States'},
+  {name: 'Reserve Bank of India', feed: 'https://www.rbi.org.in/pressreleases_rss.xml', domains: ['rbi.org.in'], topic: 'Economy', official: true},
 ];
 
 const entities = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' '};
 const fiveMinutes = 5 * 60 * 1000;
 const briefingInterval = 10 * 60 * 1000;
 const day = 24 * 60 * 60 * 1000;
-let recent;
+const recentByEdition = new Map();
 
 function decode(value) {
   return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&(#(?:x[\da-f]+|\d+)|\w+);/gi, (entity, code) => {
@@ -51,7 +69,8 @@ export function parseFeed(xml, publisher, now = Date.now()) {
     const url = articleUrl(decode(item.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] || ''), publisher.domains);
     const published = Date.parse(decode(item.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || ''));
     if (title && url && published <= now + fiveMinutes && published >= now - 7 * day) {
-      stories.push({title, url, detail: reportDetails(item, title), publisher: publisher.name, publishedAt: new Date(published).toISOString()});
+      stories.push({title, url, detail: reportDetails(item, title), publisher: publisher.name,
+        publishedAt: new Date(published).toISOString(), topics: publisher.topic ? [publisher.topic] : [], official: !!publisher.official});
     }
   }
   return [...new Map(stories.map((story) => [story.url, story])).values()]
@@ -75,7 +94,9 @@ const commonHeadlineWords = new Set([
 const majorDevelopments = /\b(?:airstrikes?|ceasefire|coup|earthquake|elections?|evacuat\w*|floods?|hurricane|outbreak|peace talks|sanctions|state of emergency|trade deal|tsunami|wildfires?)\b/i;
 
 export function topStoryUrls(stories, now = Date.now()) {
-  const reports = stories.map((story) => ({
+  const withDetails = stories.filter(({detail, official}) => detail && !official);
+  const candidates = withDetails.length >= 3 ? withDetails : stories;
+  const reports = candidates.map((story) => ({
     story,
     words: new Set((story.title.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || [])
       .filter((word) => !commonHeadlineWords.has(word))),
@@ -141,19 +162,33 @@ async function addHostedBriefs(stories, apiKey) {
   }
 }
 
-export async function newsResponse(env = {}) {
+export async function newsResponse(env = {}, edition = 'world') {
   const now = Date.now();
+  const recent = recentByEdition.get(edition);
   if (recent && now - recent.checkedAt < briefingInterval) return Response.json(recent.body);
 
-  const feeds = await Promise.allSettled(publishers.map((publisher) => fetchFeed(publisher, now)));
-  const stories = feeds.flatMap((feed) => feed.status === 'fulfilled' ? feed.value : [])
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const sourceList = edition === 'india' ? indiaPublishers : publishers;
+  const feeds = await Promise.allSettled(sourceList.map((publisher) => fetchFeed(publisher, now)));
+  const unique = new Map();
+  for (const feed of feeds) {
+    if (feed.status !== 'fulfilled') continue;
+    for (const story of feed.value) {
+      const previous = unique.get(story.url);
+      if (previous) {
+        previous.topics = [...new Set([...previous.topics, ...story.topics])];
+      } else {
+        unique.set(story.url, story);
+      }
+    }
+  }
+  const stories = [...unique.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const activePublishers = new Set(stories.map((story) => story.publisher)).size;
   if (stories.length) {
     const topStories = topStoryUrls(stories, now);
     const hostedAI = await addHostedBriefs(stories, env.OPENAI_API_KEY);
-    const body = {stories, topStories, activePublishers, publisherCount: publishers.length, checkedAt: new Date(now).toISOString(), stale: false, hostedAI};
-    recent = {checkedAt: now, body};
+    const publisherCount = new Set(sourceList.map(({name}) => name)).size;
+    const body = {stories, topStories, activePublishers, publisherCount, checkedAt: new Date(now).toISOString(), stale: false, hostedAI};
+    recentByEdition.set(edition, {checkedAt: now, body});
     return Response.json(body);
   }
   if (recent && now - recent.checkedAt < day) {

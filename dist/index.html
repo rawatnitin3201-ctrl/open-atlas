@@ -14,7 +14,7 @@
   <header class="top" id="top">
     <div class="wrap bar">
       <a class="brand" href="#top" aria-label="Open Atlas home"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a>
-      <nav aria-label="Main navigation"><a href="#world-news">World news</a><a href="#topics">Topics</a><a href="#regions">Regions</a><a href="#sources">Sources</a></nav>
+      <nav aria-label="Main navigation"><a href="#world-news">World news</a><a href="/india">India</a><a href="#topics">Topics</a><a href="#regions">Regions</a><a href="#sources">Sources</a></nav>
       <button class="saved-btn" id="saved-open" type="button"><span aria-hidden="true">☆</span> Saved<span class="saved-count" id="saved-count" hidden></span></button>
     </div>
   </header>
@@ -60,6 +60,12 @@
         </div>
         <p class="muted news-status" id="news-status" role="status">Loading publisher headlines…</p>
         <div class="result-list" id="news-list"></div>
+        <section class="news-recent" id="news-recent" aria-labelledby="news-recent-title" hidden>
+          <h3 id="news-recent-title">More world news</h3>
+          <div class="region-options news-filters" id="news-filters" aria-label="Filter recent reporting"></div>
+          <div class="result-list" id="news-recent-list"></div>
+          <button class="text-btn news-more" id="news-more" type="button" hidden>Show more reports</button>
+        </section>
         <p class="news-ai-options" id="news-ai-options" hidden><button class="text-btn" id="enable-news-ai" type="button">Enable AI briefs on this device</button><span id="news-ai-status" role="status"></span></p>
       </div>
     </section>
