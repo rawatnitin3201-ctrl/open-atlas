@@ -273,6 +273,7 @@ const newsList = $('#news-list');
 const recentSection = $('#news-recent');
 const recentList = $('#news-recent-list');
 const filterList = $('#news-filters');
+const reportCount = $('#news-report-count');
 const showMore = $('#news-more');
 const editionPage = $('main[data-edition]');
 const edition = editionPage?.dataset.edition === 'india' ? 'india' : 'world';
@@ -370,6 +371,7 @@ function newsCard(story, lead = false) {
 function displayNews(stories, lead = false) {
   hasLeadStory = lead;
   shownStories = stories;
+  if (editionPage) newsList.classList.toggle('has-lead', lead && stories.length > 1);
   newsList.replaceChildren(...stories.map((story, index) => newsCard(story, lead && index === 0)));
   displayRecentReports();
 }
@@ -396,7 +398,12 @@ function displayRecentReports() {
     filterList.append(button);
   }
   const matching = recentFilter ? recent.filter(({topics}) => topics?.includes(recentFilter)) : recent;
-  recentList.replaceChildren(...matching.slice(0, recentLimit).map((story) => newsCard(story)));
+  const visible = matching.slice(0, recentLimit);
+  recentList.replaceChildren(...visible.map((story) => newsCard(story)));
+  if (reportCount) {
+    const label = matching.length === 1 ? 'report' : 'reports';
+    reportCount.textContent = `Showing ${visible.length} of ${matching.length} ${label}`;
+  }
   showMore.hidden = matching.length <= pageSize;
   showMore.textContent = matching.length > recentLimit ? 'Show more reports' : 'Show fewer reports';
   showMore.dataset.expanded = String(matching.length <= recentLimit);
@@ -479,8 +486,11 @@ shuffleNews.addEventListener('click', () => {
   displayRecentReports();
 });
 showMore.addEventListener('click', () => {
-  recentLimit = showMore.dataset.expanded === 'true' ? pageSize : recentLimit + pageSize;
+  const firstNewReport = recentLimit;
+  const expanding = showMore.dataset.expanded !== 'true';
+  recentLimit = expanding ? recentLimit + pageSize : pageSize;
   displayRecentReports();
+  if (expanding) recentList.querySelectorAll('.news-headline')[firstNewReport]?.focus();
 });
 refreshNews.addEventListener('click', () => updateNews({manual: true}));
 aiButton.addEventListener('click', enableLocalBriefs);

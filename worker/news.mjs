@@ -93,23 +93,42 @@ const commonHeadlineWords = new Set([
 ]);
 const majorDevelopments = /\b(?:airstrikes?|ceasefire|coup|earthquake|elections?|evacuat\w*|floods?|hurricane|outbreak|peace talks|sanctions|state of emergency|trade deal|tsunami|wildfires?)\b/i;
 
-export function topStoryUrls(stories, now = Date.now()) {
-  const withDetails = stories.filter(({detail, official}) => detail && !official);
-  const candidates = withDetails.length >= 3 ? withDetails : stories;
-  const reports = candidates.map((story) => ({
+function headlineProfile(story) {
+  return {
     story,
     words: new Set((story.title.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || [])
       .filter((word) => !commonHeadlineWords.has(word))),
     published: Date.parse(story.publishedAt),
-  }));
-  const related = (first, second) => {
-    if (Math.abs(first.published - second.published) > day) return false;
-    const shared = [...first.words].filter((word) => second.words.has(word)).length;
-    return shared >= 3 && shared / Math.min(first.words.size, second.words.size) >= 0.6;
   };
+}
+
+function sameDevelopment(first, second) {
+  if (Math.abs(first.published - second.published) > day) return false;
+  const shared = [...first.words].filter((word) => second.words.has(word)).length;
+  return shared >= 3 && shared / Math.min(first.words.size, second.words.size) >= 0.6;
+}
+
+export function relatedReporting(story, coverage) {
+  const headline = headlineProfile(story);
+  const sources = new Set([story.publisher]);
+  const related = [];
+  for (const candidate of coverage) {
+    if (sources.has(candidate.publisher) || candidate.official || !sameDevelopment(headline, headlineProfile(candidate))) continue;
+    const {title, url, publishedAt} = candidate;
+    related.push({title, url, publishedAt});
+    sources.add(candidate.publisher);
+    if (related.length === 3) break;
+  }
+  return related;
+}
+
+export function topStoryUrls(stories, now = Date.now()) {
+  const withDetails = stories.filter(({detail, official}) => detail && !official);
+  const candidates = withDetails.length >= 3 ? withDetails : stories;
+  const reports = candidates.map(headlineProfile);
   for (const report of reports) {
     const otherSources = new Set(reports.filter((other) => other.story.publisher !== report.story.publisher &&
-      related(report, other)).map(({story}) => story.publisher));
+      sameDevelopment(report, other)).map(({story}) => story.publisher));
     const hoursOld = Math.max(0, (now - report.published) / (60 * 60 * 1000));
     report.score = 18 * Math.exp(-hoursOld / 18) + Math.min(otherSources.size, 2) * 5 +
       (majorDevelopments.test(report.story.title) ? 2 : 0) + (report.story.detail ? 1 : 0);
@@ -117,7 +136,7 @@ export function topStoryUrls(stories, now = Date.now()) {
   reports.sort((a, b) => b.score - a.score || b.published - a.published || a.story.url.localeCompare(b.story.url));
   const selected = [];
   for (const report of reports) {
-    if (selected.some((other) => related(report, other))) continue;
+    if (selected.some((other) => sameDevelopment(report, other))) continue;
     selected.push(report);
     if (selected.length === 3) break;
   }
@@ -204,10 +223,14 @@ export async function storyResponse(params, env) {
   const originalUrl = requested.length <= 2400 && articleUrl(requested, sourceList.flatMap(({domains}) => domains));
   if (!originalUrl) return Response.json({error: 'Invalid source URL'}, {status: 400});
 
-  let story = recentByEdition.get(edition)?.body.stories.find(({url}) => url === originalUrl);
+  let stories = recentByEdition.get(edition)?.body.stories || [];
+  let story = stories.find(({url}) => url === originalUrl);
   if (!story) {
     const response = await newsResponse(env, edition);
-    if (response.ok) story = (await response.json()).stories.find(({url}) => url === originalUrl);
+    if (response.ok) {
+      stories = (await response.json()).stories;
+      story = stories.find(({url}) => url === originalUrl);
+    }
   }
-  return Response.json({originalUrl, story: story || null});
+  return Response.json({originalUrl, story: story || null, related: story ? relatedReporting(story, stories) : []});
 }

@@ -8,6 +8,23 @@ const back = $('#story-back');
 back.href = edition === 'india' ? '/india' : '/news';
 back.textContent = `Back to ${editionName}`;
 
+function showRelated(reports) {
+  if (!Array.isArray(reports) || reports.length === 0) return;
+  const date = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium'});
+  $('#story-related-list').replaceChildren(...reports.map((report) => {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    const time = document.createElement('time');
+    link.href = `/story?${new URLSearchParams({edition, url: report.url})}`;
+    link.textContent = report.title;
+    time.dateTime = report.publishedAt;
+    time.textContent = date.format(new Date(report.publishedAt));
+    item.append(link, time);
+    return item;
+  }));
+  $('#story-related').hidden = false;
+}
+
 async function showStory() {
   const url = params.get('url');
   if (!url) {
@@ -18,7 +35,7 @@ async function showStory() {
     const query = new URLSearchParams({edition, url});
     const response = await fetch(`/api/story?${query}`, {signal: AbortSignal.timeout(16500)});
     if (!response.ok) throw new Error('Story unavailable');
-    const {story, originalUrl} = await response.json();
+    const {story, originalUrl, related} = await response.json();
     if (!originalUrl) throw new Error('Source unavailable');
 
     $('#story-category').textContent = [editionName, story?.topics?.[0]].filter(Boolean).join(' · ');
@@ -50,6 +67,7 @@ async function showStory() {
     $('#source-domain').textContent = new URL(originalUrl).hostname;
     $('#source-details').hidden = false;
     source.hidden = false;
+    showRelated(related);
     $('#story').hidden = false;
     status.hidden = true;
   } catch {
