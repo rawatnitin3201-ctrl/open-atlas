@@ -7,6 +7,7 @@ for (const [path, file, contentType] of [
   ['/', 'index.html', 'text/html; charset=utf-8'],
   ['/story', 'story.html', 'text/html; charset=utf-8'],
   ['/styles.css', 'styles.css', 'text/css; charset=utf-8'],
+  ['/newsroom.css', 'newsroom.css', 'text/css; charset=utf-8'],
   ['/app.js', 'app.js', 'text/javascript; charset=utf-8'],
   ['/story.js', 'story.js', 'text/javascript; charset=utf-8'],
   ['/globe.png', 'globe.png', 'image/png'],

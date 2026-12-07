@@ -27,21 +27,28 @@ async function showStory() {
     if (story?.publishedAt) {
       const time = $('#story-time');
       time.dateTime = story.publishedAt;
-      time.textContent = new Intl.DateTimeFormat(undefined, {dateStyle: 'long', timeStyle: 'short'}).format(new Date(story.publishedAt));
+      const published = new Intl.DateTimeFormat(undefined, {dateStyle: 'long', timeStyle: 'short'}).format(new Date(story.publishedAt));
+      time.textContent = `Published ${published}`;
       time.hidden = false;
     }
     const summary = story?.summary || story?.detail || (story ? 'The original article has the full details.' :
       'This report is outside the current briefing. You can still open the original article.');
     $('#story-summary').textContent = summary;
-    if (story?.summary) {
+    if (story?.summary || story?.detail) {
       const note = $('#story-note');
-      note.textContent = 'AI brief based on the linked report.';
+      note.textContent = story.summary ? 'AI brief based on the linked report.' : 'Excerpt from the linked report.';
       note.hidden = false;
     }
     const source = $('#story-source');
     source.href = originalUrl;
     if (story?.official) source.textContent = 'Read the official release';
-    if (story?.publisher) source.title = story.publisher;
+    if (story?.publisher) {
+      source.title = story.publisher;
+      $('#source-publisher').textContent = story.publisher;
+      $('#source-publisher-row').hidden = false;
+    }
+    $('#source-domain').textContent = new URL(originalUrl).hostname;
+    $('#source-details').hidden = false;
     source.hidden = false;
     $('#story').hidden = false;
     status.hidden = true;

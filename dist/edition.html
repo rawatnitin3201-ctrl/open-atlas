@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#173b48">
   <title>{{TITLE}} | Open Atlas</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/newsroom.css">
   <script src="/app.js" defer></script>
 </head>
 <body class="portal-page portal-{{EDITION}}">
@@ -19,7 +20,10 @@
   </header>
   <main id="main" data-edition="{{EDITION}}">
     <div class="portal-hero">
-      <div class="wrap portal-hero-inner"><h1>{{TITLE}}</h1><p>{{DESCRIPTION}}</p></div>
+      <div class="wrap portal-hero-inner">
+        <h1>{{TITLE}}</h1>
+        <nav aria-label="On this page"><a href="#latest-reports">Latest reports</a><a href="#editorial">How stories are selected</a></nav>
+      </div>
     </div>
     <div class="wrap portal-content">
       <section aria-labelledby="news-title">
@@ -27,17 +31,25 @@
           <div><h2 id="news-title">Top stories</h2><p class="muted news-status" id="news-status" role="status">Loading the briefing…</p></div>
           <div class="news-actions">
             <button class="primary" id="refresh-news" type="button">Refresh</button>
-            <button class="text-btn" id="shuffle-news" type="button" disabled>Shuffle stories</button>
           </div>
         </div>
         <div class="result-list portal-top-stories" id="news-list"></div>
-        <section class="news-recent" id="news-recent" aria-labelledby="news-recent-title" hidden>
-          <h2 id="news-recent-title">Latest reports</h2>
-          <div class="region-options news-filters" id="news-filters" aria-label="Filter latest reports"></div>
-          <div class="result-list portal-latest" id="news-recent-list"></div>
-          <button class="text-btn news-more" id="news-more" type="button" hidden>Show more reports</button>
+        <section class="portal-reports" id="latest-reports" aria-labelledby="news-recent-title">
+          <div class="news-recent" id="news-recent" hidden>
+            <div class="portal-reports-head">
+              <h2 id="news-recent-title">Latest reports</h2>
+              <button class="text-btn" id="shuffle-news" type="button" disabled>Shuffle stories</button>
+            </div>
+            <div class="region-options news-filters" id="news-filters" aria-label="Filter latest reports"></div>
+            <div class="result-list portal-latest" id="news-recent-list"></div>
+            <button class="text-btn news-more" id="news-more" type="button" hidden>Show more reports</button>
+          </div>
         </section>
         <p class="news-ai-options" id="news-ai-options" hidden><button class="text-btn" id="enable-news-ai" type="button">Enable AI briefs on this device</button><span id="news-ai-status" role="status"></span></p>
+      </section>
+      <section class="portal-method" id="editorial" aria-labelledby="editorial-title">
+        <h2 id="editorial-title">How stories are selected</h2>
+        <p>Open Atlas gathers reports from selected news feeds. Top stories weigh how recent a report is and whether several outlets cover the same event. Each brief links to the original report and shows when it was published. We label AI briefs and official releases.</p>
       </section>
     </div>
   </main>

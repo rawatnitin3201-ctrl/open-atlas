@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f8f6ef">
   <title>Story brief | Open Atlas</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/newsroom.css">
   <script src="/story.js" defer></script>
 </head>
 <body class="portal-page story-page">
@@ -26,7 +27,16 @@
         <p id="story-summary"></p>
         <p class="muted" id="story-note" hidden></p>
       </section>
-      <a class="primary story-source" id="story-source" target="_blank" rel="noopener" hidden>Read the original report</a>
+      <div class="story-source-panel">
+        <a class="primary story-source" id="story-source" target="_blank" rel="noopener" hidden>Read the original report</a>
+        <details id="source-details" hidden>
+          <summary>Source details</summary>
+          <dl>
+            <div id="source-publisher-row" hidden><dt>Publisher</dt><dd id="source-publisher"></dd></div>
+            <div><dt>Website</dt><dd id="source-domain"></dd></div>
+          </dl>
+        </details>
+      </div>
     </article>
     <p id="story-status" class="muted" role="status">Loading the story…</p>
   </main>

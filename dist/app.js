@@ -274,7 +274,8 @@ const recentSection = $('#news-recent');
 const recentList = $('#news-recent-list');
 const filterList = $('#news-filters');
 const showMore = $('#news-more');
-const edition = $('main[data-edition]')?.dataset.edition === 'india' ? 'india' : 'world';
+const editionPage = $('main[data-edition]');
+const edition = editionPage?.dataset.edition === 'india' ? 'india' : 'world';
 const endpoint = edition === 'india' ? '/api/india-news' : '/api/world-news';
 const newsStatus = $('#news-status');
 const refreshNews = $('#refresh-news');
@@ -295,6 +296,7 @@ let aiChecked = false;
 const pageSize = 6;
 let recentFilter = '';
 let recentLimit = pageSize;
+let shuffledReports;
 
 function chooseStories() {
   const groups = new Map();
@@ -346,10 +348,10 @@ function newsCard(story, lead = false) {
   const readBrief = element('a', 'news-headline', story.title);
   readBrief.href = `/story?${new URLSearchParams({edition, url: story.url})}`;
   headline.append(readBrief);
-  const published = element('time', '', newsDate.format(new Date(story.publishedAt)));
+  const published = element('time', '', `Published ${newsDate.format(new Date(story.publishedAt))}`);
   published.dateTime = story.publishedAt;
   const labelText = story.official ? (story.summary ? 'AI brief of official release' : 'Official release') :
-    (story.summary ? 'AI brief' : 'From the report');
+    (story.summary ? 'AI brief' : story.detail ? 'Report excerpt' : 'Original report');
   const label = element('span', '', labelText);
   const meta = element('div', 'news-date');
   meta.append(published, label);
@@ -374,7 +376,7 @@ function displayNews(stories, lead = false) {
 
 function displayRecentReports() {
   const displayed = new Set(shownStories.map(({url}) => url));
-  const recent = availableStories.filter(({url}) => !displayed.has(url));
+  const recent = (shuffledReports || availableStories).filter(({url}) => !displayed.has(url));
   recentSection.hidden = recent.length === 0;
   if (!recent.length) return;
 
@@ -440,12 +442,14 @@ async function updateNews({manual = false} = {}) {
     const {stories, topStories, checkedAt, stale, hostedAI} = await readBriefing();
     if (!Array.isArray(stories) || !stories.length) throw new Error('No current stories');
     availableStories = stories;
+    shuffledReports = undefined;
+    if (editionPage) shuffleNews.textContent = 'Shuffle stories';
     const byUrl = new Map(stories.map((story) => [story.url, story]));
     const ranked = (topStories || []).map((url) => byUrl.get(url)).filter(Boolean);
     displayNews(ranked.length ? ranked : stories.slice(0, 3), true);
-    shuffleNews.disabled = stories.length <= 1;
+    shuffleNews.disabled = editionPage ? stories.length - shownStories.length <= 1 : stories.length <= 1;
     const checked = newsDate.format(new Date(checkedAt));
-    newsStatus.textContent = stale ? `Showing earlier reports · Last successful check ${checked}` : `Latest check ${checked}`;
+    newsStatus.textContent = stale ? `Showing earlier reports · Last successful check ${checked}` : `Sources checked ${checked}`;
     if (!hostedAI) offerLocalBriefs();
   } catch {
     newsStatus.textContent = shownStories.length ? 'Could not reach the feeds. Showing the previous reports.' :
@@ -456,7 +460,24 @@ async function updateNews({manual = false} = {}) {
   }
 }
 
-shuffleNews.addEventListener('click', () => displayNews(chooseStories()));
+shuffleNews.addEventListener('click', () => {
+  if (!editionPage) {
+    displayNews(chooseStories());
+    return;
+  }
+  if (shuffledReports) {
+    shuffledReports = undefined;
+  } else {
+    shuffledReports = [...availableStories];
+    for (let index = shuffledReports.length - 1; index > 0; index--) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [shuffledReports[index], shuffledReports[other]] = [shuffledReports[other], shuffledReports[index]];
+    }
+  }
+  shuffleNews.textContent = shuffledReports ? 'Newest first' : 'Shuffle stories';
+  recentLimit = pageSize;
+  displayRecentReports();
+});
 showMore.addEventListener('click', () => {
   recentLimit = showMore.dataset.expanded === 'true' ? pageSize : recentLimit + pageSize;
   displayRecentReports();
