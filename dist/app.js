@@ -263,3 +263,83 @@ $('#surprise').addEventListener('click', () => {
 $('#saved-open').addEventListener('click', () => { showSaved(); dialog.showModal(); });
 setSavedCount();
 showRegion();
+
+const newsList = $('#news-list');
+const newsStatus = $('#news-status');
+const refreshNews = $('#refresh-news');
+const shuffleNews = $('#shuffle-news');
+const newsDate = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short'});
+let availableStories = [];
+let shownStories = [];
+let newsLoading = false;
+
+function chooseStories() {
+  const groups = new Map();
+  for (const story of availableStories) {
+    if (!groups.has(story.publisher)) groups.set(story.publisher, []);
+    groups.get(story.publisher).push(story);
+  }
+  const selected = [];
+  const seen = new Set(shownStories.map(({url}) => url));
+  const sources = [...groups.values()];
+  while (sources.length && selected.length < 3) {
+    const index = Math.floor(Math.random() * sources.length);
+    const [sourceStories] = sources.splice(index, 1);
+    const unseen = sourceStories.filter(({url}) => !seen.has(url));
+    const pool = unseen.length ? unseen : sourceStories;
+    selected.push(pool[Math.floor(Math.random() * pool.length)]);
+  }
+  if (selected.length < 3) {
+    const chosen = new Set(selected.map(({url}) => url));
+    const others = availableStories.filter(({url}) => !chosen.has(url));
+    while (others.length && selected.length < 3) {
+      const index = Math.floor(Math.random() * others.length);
+      selected.push(...others.splice(index, 1));
+    }
+  }
+  return selected;
+}
+
+function displayNews(stories) {
+  shownStories = stories;
+  newsList.replaceChildren(...stories.map((story) => {
+    const card = element('article', 'result news-card');
+    const headline = element('h3');
+    headline.append(sourceLink(story.title, story.url));
+    const published = element('time', '', newsDate.format(new Date(story.publishedAt)));
+    published.dateTime = story.publishedAt;
+    card.append(element('span', 'kind', story.publisher), headline, published);
+    return card;
+  }));
+}
+
+async function updateNews({manual = false} = {}) {
+  if (newsLoading) return;
+  newsLoading = true;
+  refreshNews.disabled = true;
+  if (manual) newsStatus.textContent = 'Checking publisher feeds…';
+  try {
+    const payload = await readJson('/api/world-news', AbortSignal.timeout(12000));
+    const {stories, activePublishers, publisherCount, checkedAt, stale} = payload;
+    if (!Array.isArray(stories) || !stories.length) throw new Error('No current stories');
+    const changed = stories.map(({url, title}) => `${url}${title}`).join('\n') !==
+      availableStories.map(({url, title}) => `${url}${title}`).join('\n');
+    availableStories = stories;
+    if (changed && !newsList.contains(document.activeElement)) displayNews(chooseStories());
+    shuffleNews.disabled = stories.length <= 1;
+    const checked = newsDate.format(new Date(checkedAt));
+    const coverage = `${activePublishers} of ${publisherCount} publisher feeds`;
+    newsStatus.textContent = stale ? `Showing earlier headlines · Last successful check ${checked}` : `${coverage} · Checked ${checked}`;
+  } catch {
+    newsStatus.textContent = shownStories.length ? 'Feed refresh unavailable. Showing the previous headlines.' :
+      'Headlines are temporarily unavailable. Visit a publisher below or try Refresh.';
+  } finally {
+    newsLoading = false;
+    refreshNews.disabled = false;
+  }
+}
+
+shuffleNews.addEventListener('click', () => displayNews(chooseStories()));
+refreshNews.addEventListener('click', () => updateNews({manual: true}));
+updateNews();
+setInterval(() => { if (!document.hidden) updateNews(); }, 5 * 60 * 1000);

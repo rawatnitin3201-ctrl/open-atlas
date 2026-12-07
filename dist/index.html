@@ -14,7 +14,7 @@
   <header class="top" id="top">
     <div class="wrap bar">
       <a class="brand" href="#top" aria-label="Open Atlas home"><span class="brand-mark" aria-hidden="true">✳</span>Open Atlas</a>
-      <nav aria-label="Main navigation"><a href="#topics">Topics</a><a href="#regions">Regions</a><a href="#sources">Sources</a></nav>
+      <nav aria-label="Main navigation"><a href="#world-news">World news</a><a href="#topics">Topics</a><a href="#regions">Regions</a><a href="#sources">Sources</a></nav>
       <button class="saved-btn" id="saved-open" type="button"><span aria-hidden="true">☆</span> Saved<span class="saved-count" id="saved-count" hidden></span></button>
     </div>
   </header>
@@ -47,6 +47,28 @@
       <p id="search-status" class="muted" role="status"></p>
       <div id="result-list" class="result-list"></div>
       <div id="external-links" class="external-links"></div>
+    </section>
+
+    <section class="news-band" id="world-news" aria-labelledby="news-title">
+      <div class="wrap section">
+        <div class="section-head news-head">
+          <div><p class="eyebrow">World news</p><h2 id="news-title">Around the world now</h2></div>
+          <div class="news-actions">
+            <button class="primary" id="shuffle-news" type="button" disabled>Shuffle stories</button>
+            <button class="text-btn" id="refresh-news" type="button">Refresh</button>
+          </div>
+        </div>
+        <p class="muted news-status" id="news-status" role="status">Loading publisher headlines…</p>
+        <div class="result-list" id="news-list"></div>
+        <div class="news-sources" aria-label="News publishers">
+          <span>Sources</span>
+          <a href="https://www.bbc.com/news/world" target="_blank" rel="noopener">BBC News</a>
+          <a href="https://www.aljazeera.com/" target="_blank" rel="noopener">Al Jazeera</a>
+          <a href="https://www.africanews.com/" target="_blank" rel="noopener">Africanews</a>
+          <a href="https://www.abc.net.au/news/world" target="_blank" rel="noopener">ABC News Australia</a>
+          <a href="https://www.lemonde.fr/en/international/" target="_blank" rel="noopener">Le Monde</a>
+        </div>
+      </div>
     </section>
 
     <section class="wrap section" id="topics" aria-labelledby="topics-title">
