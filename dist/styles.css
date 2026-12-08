@@ -19,15 +19,8 @@
 
 .news-card .news-headline{text-decoration:none}.news-card .news-headline:hover{text-decoration:underline;text-underline-offset:.15em}
 @media(max-width:590px){.news-actions{gap:.65rem;flex-wrap:wrap}}
-
-.hero { background: linear-gradient(115deg,#f5f8f6,#ebf1ee); }
-.hero h1 { font-size: clamp(3.5rem,7vw,6.3rem); letter-spacing: -.055em; }
-.atlas-panel { width: min(100%,28rem); justify-self: center; margin: 1.8rem 0; padding: 1rem 1.3rem; border: 1px solid #c1d1ca; border-radius: 6px; background: #fcfdfb; }
-#atlas-globe { display:block; width:min(100%,18rem); height:auto; margin:auto; touch-action:none; cursor:grab; }
-#atlas-globe:active { cursor:grabbing; }
-#atlas-globe:focus-visible { outline: 3px solid #386c78; }
-#globe-help,.atlas-links { font-size:.875rem; line-height:1.45; color:#445f60; }
-.atlas-panel label { display:block; font-weight:650; margin-bottom:.3rem; }
-#atlas-place { width:100%; padding:.55rem; background:white; color:#173b48; border:1px solid #899f99; border-radius:3px; font:inherit; }
-#atlas-facts { font-size:.96rem; margin:.65rem 0; }
-.atlas-links { display:flex; gap:1rem; flex-wrap:wrap; }
+.hero-art .moving-globe{position:absolute;width:120%;height:104%;object-fit:contain;mix-blend-mode:multiply;touch-action:pan-y;cursor:grab}
+.hero-art .moving-globe:active{cursor:grabbing}
+#globe-motion{position:absolute;bottom:.6rem;right:.5rem;padding:.3rem .65rem;font-size:.8rem;color:var(--blue);background:#fffdf7ed;border:1px solid var(--line);border-radius:5px}
+@media(max-width:1040px){.hero-art .moving-globe{width:127%}}
+@media(max-width:760px){.hero-art .moving-globe{width:107%;height:110%}}

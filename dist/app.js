@@ -72,11 +72,18 @@ function initializeExplorer() {
   const searchStatus = $('#search-status');
   const externalLinks = $('#external-links');
   const dialog = $('#saved-dialog');
+  const heroImage = $('#hero-image');
   const storageKey = 'open-atlas-reading-v1';
   let activeSearch;
   let activeRegion = 'Africa';
   let saved = [];
 
+  function showHeroImage() {
+    heroImage.hidden = false;
+    heroImage.parentElement.classList.add('has-image');
+  }
+  if (heroImage.complete && heroImage.naturalWidth) showHeroImage();
+  else heroImage.addEventListener('load', showHeroImage, {once: true});
 
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) || '[]');
