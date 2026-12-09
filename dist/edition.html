@@ -8,8 +8,10 @@
   <title>{{TITLE}} | Open Atlas</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/newsroom.css">
+  <script src="/reading-context.js" defer></script>
   <script src="/report-image.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/translate-news.js" defer></script>
 </head>
 <body class="portal-page portal-{{EDITION}}">
   <a class="skip" href="#main">Skip to content</a>
@@ -23,23 +25,35 @@
     <div class="portal-hero">
       <div class="wrap portal-hero-inner">
         <div><h1>{{TITLE}}</h1><p class="brief-intro">{{DESCRIPTION}}</p></div>
-        <nav aria-label="On this page"><a href="#latest-reports">Latest reports</a><a href="#fact-check">Fact checks</a><a href="#editorial">Our sources</a></nav>
+        <nav aria-label="On this page"><a href="#last-24-hours">Last 24 hours</a><a href="#latest-reports">Explore updates</a><a href="#fact-check">Fact checks</a><a href="#editorial">Our sources</a></nav>
       </div>
     </div>
     <div class="wrap portal-content">
       <section aria-labelledby="news-title">
+        <div data-translate-news></div>
         <div class="section-head news-head portal-section-head">
-          <div><h2 id="news-title">Developments to know</h2><p class="muted news-status" id="news-status" role="status">Loading the briefing…</p></div>
+          <div><h2 id="news-title">What affects your household</h2><p class="muted news-status" id="news-status" role="status">Loading the briefing…</p></div>
         </div>
         <div class="result-list portal-top-stories" id="news-list"></div>
+        <section class="day-brief" id="last-24-hours" aria-labelledby="day-heading">
+          <h2 id="day-heading">Last 24 hours</h2>
+          <label><input id="all-day-reports" type="checkbox"> Include other reviewed topics</label>
+          <p id="day-count" role="status">Checking the edition’s feeds…</p>
+          <ol id="day-list"></ol>
+          <button class="text-btn" id="day-more" type="button" hidden>Show more updates</button>
+        </section>
         <section class="portal-reports" id="latest-reports" aria-labelledby="news-recent-title">
-          <div class="news-recent" id="news-recent" hidden>
             <div class="portal-reports-head">
-              <h2 id="news-recent-title">Explore the updates</h2>
+              <h2 id="news-recent-title">Browse recent fact-checks</h2>
             </div>
+            <form id="briefing-search-form" role="search">
             <label class="brief-search" for="briefing-query">Find a place or subject
-              <input type="search" id="briefing-query" placeholder="Search this briefing" maxlength="160">
+              <input type="search" id="briefing-query" placeholder="Search for news on a topic" maxlength="160" minlength="2" required>
             </label>
+            <button type="submit" class="primary">Search fact-checks online</button>
+            </form>
+            <section id="online-news" class="online-news" aria-label="Related news" hidden></section>
+          <div class="news-recent" id="news-recent" hidden>
             <div class="region-options news-filters" id="news-filters" aria-label="Filter latest reports"></div>
             <a class="text-btn" id="explore-query" hidden></a>
             <p class="portal-report-count" id="news-report-count" role="status"></p>
@@ -50,12 +64,13 @@
         <p class="news-ai-options" id="news-ai-options" hidden><button class="text-btn" id="enable-news-ai" type="button">Enable AI briefs on this device</button><span id="news-ai-status" role="status"></span></p>
       </section>
       <section class="portal-method" id="fact-check">
+        {{HOUSEHOLD_HELP}}
         <h2>Claim in focus</h2>
         <div>{{CLAIM_CHECK}}</div>
       </section>
       <section class="portal-method" id="editorial" aria-labelledby="editorial-title">
         <h2 id="editorial-title">How stories are selected</h2>
-        <p>Fresh reporting and coverage across outlets help determine the top stories. Several outlets can repeat one source or disagree about the facts. Open a story’s coverage link to compare accounts. We omit items explicitly labelled as sponsored in the feed title or category. Undisclosed payments cannot be detected from feed data.</p>
+        <p>Each news item must link to a published fact-check that identifies the claim and gives the reviewer’s finding. Household topics receive priority. A breaking story may take time to appear while evidence is examined.</p>
       </section>
     </div>
   </main>

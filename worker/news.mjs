@@ -12,6 +12,7 @@ export const publishers = [
   {name: 'The Guardian', feed: 'https://www.theguardian.com/environment/rss', domains: ['theguardian.com'], topic: 'Climate & environment'},
   {name: 'UN News', feed: 'https://news.un.org/feed/subscribe/en/news/all/rss.xml', domains: ['news.un.org'], topic: 'Humanitarian affairs'},
   {name: 'FactCheck.org', feed: 'https://www.factcheck.org/scicheck/feed/', domains: ['factcheck.org'], topic: 'Fact checks'},
+  {name: 'The Guardian', feed: 'https://www.theguardian.com/money/rss', domains: ['theguardian.com'], topic: 'Personal finance'},
 ];
 
 export const indiaPublishers = [
@@ -24,6 +25,7 @@ export const indiaPublishers = [
   {name: 'NDTV.com', feed: 'https://feeds.feedburner.com/ndtvnews-india-news', domains: ['ndtv.com'], topic: 'National'},
   {name: 'The News Minute', feed: 'https://www.thenewsminute.com/feed', domains: ['thenewsminute.com'], topic: 'States'},
   {name: 'Reserve Bank of India', feed: 'https://www.rbi.org.in/pressreleases_rss.xml', domains: ['rbi.org.in'], topic: 'Economy', official: true},
+  {name: 'The Indian Express', feed: 'https://indianexpress.com/section/education/feed/', domains: ['indianexpress.com'], topic: 'Education'},
 ];
 
 const entities = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' '};
@@ -72,7 +74,9 @@ function reportImage(item, publisher) {
 }
 
 function reportDetails(item, title, limit = 320) {
-  const description = item.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '';
+  const excerpt = item.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '';
+  const body = item.match(/<content:encoded\b[^>]*>([\s\S]*?)<\/content:encoded>/i)?.[1] || '';
+  const description = limit > 320 && body ? body : excerpt || body;
   const clean = decode(description).replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/gi, ' ')
     .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   const normalized = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -93,13 +97,17 @@ export function parseFeed(xml, publisher, now = Date.now()) {
     if ([title, ...labels].some((label) => /^(?:\[\s*)?(?:sponsored(?: content| post)?|advertorial|paid (?:post|content|partnership)|partner content)(?:\s*[\]:|–—-]|$)/i.test(label))) continue;
     if (title && url && published <= now + fiveMinutes && published >= now - 7 * day) {
       const detail = reportDetails(item, title);
-      const expandedDetail = detail.endsWith('…') ? reportDetails(item, title, 700) : undefined;
+      const extended = reportDetails(item, title, 700);
+      const expandedDetail = extended.length > detail.length ? extended : undefined;
+      const byline = decode(item.match(/<dc:creator\b[^>]*>([\s\S]*?)<\/dc:creator>/i)?.[1] || '').replace(/<[^>]+>/g,'').trim();
       stories.push({title, url, image: reportImage(item, publisher), detail, expandedDetail, publisher: publisher.name,
+        byline: byline && byline.length <= 100 && !byline.includes('@') ? byline : undefined,
         publishedAt: new Date(published).toISOString(), topics: publisher.topic ? [publisher.topic] : [], official: !!publisher.official});
     }
   }
   return [...new Map(stories.map((story) => [story.url, story])).values()]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 12);
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    .filter((story,index) => index < 12 || Date.parse(story.publishedAt) >= now - day);
 }
 
 async function fetchFeed(publisher, now) {
@@ -144,6 +152,21 @@ export function relatedReporting(story, coverage) {
     sources.add(candidate.publisher);
   }
   return related;
+}
+
+const everydayTopics = [
+  ['Jobs and wages','Workers and jobseekers',/\b(minimum wage|unpaid wages?|wage arrears|salary arrears|recruitment (drive|exam|notice)|job vacancies|unemployment benefits?|provident fund|EPFO|pension payments?|pensioners)\b/i],
+  ['Education costs and deadlines','Students and families',/\b(scholarships?|tuition fees?|school fees?|exam fees?|application deadline|entrance exam|admission deadline|answer key|objection window|student loans?|financial aid)\b/i],
+  ['Bills and housing','Households paying for housing or utilities',/\b(electricity (bills?|rates?|tariffs?)|water (bills?|charges)|winter fuel (?:allowance|payments?)|heating bills?|energy bills?|gas bills?|LPG (prices?|subsidy)|rent hikes?|rental deposits?|first.time buyers?|mortgage rates?|housing benefit|affordable housing)\b/i],
+  ['Banking and tax','Personal banking customers and taxpayers',/\b(home loan|loan EMI|bank fees?|savings accounts?|deposit insurance|income tax|tax refunds?|tax filing|credit card fees?|banking fraud|unauthori[sz]ed transactions?)\b/i],
+  ['Public benefits and health costs','People using public benefits or health services',/\b(ration cards?|food subsidies|food stamps|health insurance|medical bills?|medicine prices?|Ayushman Bharat|public distribution system|benefit payments?|Medicaid|Medicare)\b/i],
+  ['Prices and consumer rights','Shoppers and commuters',/\b(food prices?|grocery prices?|bus fares?|rail fares?|train fares?|consumer rights|consumer complaints?|product recall|refund rights|passenger refunds?|fuel prices?)\b/i],
+];
+
+export function householdContext(story) {
+  const text=story.title+' '+(story.detail||'');
+  const hit=everydayTopics.find(([, , pattern])=>pattern.test(text));
+  return hit ? {topic:hit[0],audience:hit[1]} : undefined;
 }
 
 export function topStoryUrls(stories, now = Date.now()) {
@@ -224,14 +247,21 @@ export async function newsResponse(env = {}, edition = 'world') {
       }
     }
   }
+  const activePublishers = new Set([...unique.values()].map((story) => story.publisher)).size;
+  if (unique.size && recent) {
+    for (const story of recent.body.stories) {
+      if (!unique.has(story.url) && Date.parse(story.publishedAt) >= now-day) unique.set(story.url,story);
+    }
+  }
   const stories = [...unique.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-  const activePublishers = new Set(stories.map((story) => story.publisher)).size;
   if (stories.length) {
+    for (const story of stories) story.household=householdContext(story);
     for (const story of stories) story.otherOutlets = relatedReporting(story, stories).length;
     const topStories = topStoryUrls(stories, now);
+    const householdTop = topStoryUrls(stories.filter(story=>story.household), now);
     const hostedAI = await addHostedBriefs(stories, env.OPENAI_API_KEY);
     const publisherCount = new Set(sourceList.map(({name}) => name)).size;
-    const body = {stories, topStories, activePublishers, publisherCount, checkedAt: new Date(now).toISOString(), stale: false, hostedAI};
+    const body = {stories, topStories, householdTop, activePublishers, publisherCount, checkedAt: new Date(now).toISOString(), stale: false, hostedAI};
     recentByEdition.set(edition, {checkedAt: now, body});
     return Response.json(body);
   }

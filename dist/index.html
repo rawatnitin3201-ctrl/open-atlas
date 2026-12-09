@@ -7,8 +7,12 @@
   <meta name="theme-color" content="#f8f6ef">
   <title>Open Atlas — A world to discover</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="/reading-context.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="/d3.min.js" defer></script>
+  <script src="/engraved-map.js" defer></script>
   <script src="/antique-globe.js" defer></script>
+  <script src="/translate-news.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -29,14 +33,22 @@
           <p class="intro">Follow your curiosity across cultures, ideas, and centuries. Start with a question or explore a topic.</p>
           <form class="search" id="search-form" role="search">
             <span class="magnifier" aria-hidden="true"></span>
-            <label class="sr" for="query">Search world knowledge</label>
-            <input type="search" id="query" name="q" placeholder="Try ‘history of writing’" maxlength="160" required>
-            <label class="sr" for="language">Wikipedia language</label>
-            <select id="language" name="lang" title="Wikipedia language">
-              <option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option><option value="pt">PT</option><option value="ar">AR</option><option value="hi">HI</option><option value="zh">ZH</option><option value="ja">JA</option><option value="sw">SW</option><option value="bn">BN</option><option value="de">DE</option><option value="id">ID</option>
-            </select>
+            <label class="sr" for="query">Search knowledge and current reporting</label>
+            <input type="search" id="query" name="q" placeholder="Search a topic or news event" maxlength="160" required>
             <button class="primary" type="submit">Search</button>
           </form>
+          <div id="study-languages" class="study-languages">
+            <label for="language">Study language</label>
+            <select id="language"><option value="en">English</option></select>
+            <details>
+              <summary>Find a language or study its vocabulary</summary>
+              <label for="find-language">Find by English name, native name or code</label>
+              <input type="search" id="find-language" placeholder="Try Hindi, हिन्दी or hi" autocomplete="off" dir="auto">
+              <p id="language-count" role="status"></p>
+              <a id="language-catalog" href="https://glottolog.org/glottolog/language" target="_blank" rel="noopener" hidden>Look up this language in Glottolog</a>
+              <div id="language-resources"></div>
+            </details>
+          </div>
           <div class="quick" aria-label="Suggested searches"><span>Explore</span><button type="button" data-query="Silk Road">Silk Road</button><button type="button" data-query="Coral reef">Coral reefs</button><button type="button" data-query="Black hole">Black holes</button></div>
         </div>
         <div class="hero-art"><div class="globe-fallback" aria-hidden="true"><span></span></div><img id="hero-image" src="globe.png" alt="Antique world globe on a brass stand" fetchpriority="high" hidden><button id="globe-motion" type="button" hidden>Pause rotation</button></div>
@@ -45,6 +57,7 @@
 
     <section class="wrap results section" id="results" aria-labelledby="results-title" hidden>
       <div class="section-head"><div><p class="eyebrow">Knowledge search</p><h2 id="results-title" tabindex="-1">Search results</h2></div><button class="text-btn" id="clear-results" type="button">Clear results</button></div>
+      <section id="online-news" class="online-news" aria-label="Related news" hidden></section>
       <p id="search-status" class="muted" role="status"></p>
       <div id="result-list" class="result-list"></div>
       <div id="external-links" class="external-links"></div>
@@ -52,10 +65,12 @@
 
     <section class="news-band" id="world-news" aria-labelledby="news-title">
       <div class="wrap section">
+          <div data-translate-news></div>
         <div class="section-head news-head">
-          <div><p class="eyebrow">Public briefing</p><h2 id="news-title">Around the world now</h2><p class="news-intro muted">Explore recent developments and the sources behind them.</p></div>
+          <div><p class="eyebrow">Public briefing</p><h2 id="news-title">Around the world now</h2><p class="news-intro muted">Updates on bills, wages, education costs and public benefits, with links to the reporting.</p></div>
           <div class="news-actions">
             <a class="text-btn" href="/news">Open the world briefing</a>
+            <a class="text-btn" href="/news#last-24-hours">Last 24 hours</a>
             <button class="primary" id="shuffle-news" type="button" disabled>Shuffle stories</button>
           </div>
         </div>

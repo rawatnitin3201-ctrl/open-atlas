@@ -24,3 +24,49 @@
 #globe-motion{position:absolute;bottom:.6rem;right:.5rem;padding:.3rem .65rem;font-size:.8rem;color:var(--blue);background:#fffdf7ed;border:1px solid var(--line);border-radius:5px}
 @media(max-width:1040px){.hero-art .moving-globe{width:127%}}
 @media(max-width:760px){.hero-art .moving-globe{width:107%;height:110%}}
+.online-news { margin: 1.2rem 0; padding: 1.25rem; background: #fff; color: #213c42; border: 1px solid #c4d2cb; border-top: 3px solid #416b60; border-radius: 4px; }
+.online-news h3 { font-size: 1.5rem; }
+.online-list { padding: 0; list-style: none; }
+.online-list li { padding: .75rem 0; border-top: 1px solid #dbe4df; }
+.online-list a { font-weight: 650; text-underline-offset: .2em; }
+.online-list small { display:block; margin: .25rem 0; color: #50616a; }
+.online-list p { max-width: 70ch; margin: .35rem 0; line-height: 1.55; }
+.study-languages { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem .65rem; max-width:34rem; margin-top:1rem; color:var(--ink); }
+.study-languages label { font-weight:600; font-size:.95rem; }
+.study-languages select,.study-languages input { max-width:100%; font:inherit; padding:.4rem .55rem; background:#fff; color:var(--ink); border:1px solid #9aaea9; border-radius:4px; }
+.study-languages select { max-width:min(21rem,100%); }
+.study-languages details { width:100%; font-size:.9rem; }
+.study-languages summary { cursor:pointer; color:#305f69; }
+.study-languages details label { display:block; margin:.75rem 0 .3rem; }
+.study-languages details p { margin:.4rem 0; }
+#language-resources:not([hidden]) { display:flex; flex-wrap:wrap; gap:.4rem 1rem; }
+
+
+[data-translate-news]{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem .8rem;padding-block:.8rem}
+[data-translate-news] label{font-weight:650}
+[data-translate-news] select{font:inherit;padding:.4rem;color:var(--ink);background:white;border:1px solid #8a9e99;border-radius:4px;max-width:100%}
+[data-translate-news] small{font-size:.88rem}
+
+.reading-context{margin:.85rem 0;padding:.65rem 1rem;border-left:3px solid #ae905e;background:#f6f4ed;color:#263d41}.reading-context p{margin:.25rem 0;line-height:1.55;max-width:65ch}.reading-context a{font-size:.9rem;text-underline-offset:.16em}
+
+.review-details { display:grid; gap:0; margin:.85rem 0 1rem; max-width:66ch; font-family:"Atkinson Hyperlegible Next","Segoe UI",sans-serif; }
+.review-details > div { padding:.65rem .9rem; text-align:start; }
+.review-details .review-claim { border-inline-start:3px solid #d0c6af; background:#f7f5ef; }
+.review-details .review-finding { border-inline-start:3px solid #306669; background:#edf4f1; }
+.review-details dt { font-weight:700; color:#344e50; font-size:.87rem; }
+.review-details dd { margin:.22rem 0 0; font-size:1rem; line-height:1.48; overflow-wrap:anywhere; }
+.review-details .review-finding dd { color:#173f40; }
+
+.review-evidence { margin:0 0 1.2rem; max-width:66ch; }
+.review-evidence summary { cursor:pointer; color:#24575b; font-weight:650; }
+.review-evidence blockquote { border-inline-start:2px solid #c6d5ce; margin:.8rem 0 .4rem; padding-inline-start:1rem; line-height:1.6; }
+.review-evidence a { display:block; margin:.35rem 1rem; overflow-wrap:anywhere; font-size:.95rem; }
+.review-evidence h4 { margin:1.2rem 0 .4rem; font-size:1rem; }
+.review-references { padding-inline-start:1.2rem; }
+.review-references li { display:list-item; margin:.6rem 0; padding:0; border:0; }
+.review-references a { margin:0; }
+.review-references q { display:block; margin:.25rem 0; line-height:1.5; }
+.review-references { list-style:none; padding:0; }
+.review-references li { padding:.7rem 0; border-top:1px solid #dbe3df; }
+.review-references .reference-host { display:block; color:#486361; font-size:.84rem; margin:0 0 .18rem; }
+.review-references a { display:inline-block; font-weight:650; text-underline-offset:.18em; }

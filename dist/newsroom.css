@@ -1,3 +1,4 @@
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("/reading.ttf") format("truetype"); font-weight: 200 800; font-style: normal; font-display: swap; }
 .portal-page {
   --news-ink: #172f37;
   --news-accent: #216254;
@@ -153,7 +154,7 @@
   border-top: 1px solid var(--news-border);
 }
 
-.portal-top-stories.has-lead .news-card:not(.news-lead) :is(.news-detail, .news-date span, .read) {
+.portal-top-stories.has-lead .news-card:not(.news-lead) .news-date span {
   display: none;
 }
 
@@ -429,3 +430,21 @@
   .portal-section-head { align-items: flex-start; }
   .portal-section-head .news-actions { width: auto; }
 }
+
+.portal-page { font-family: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif; }
+.portal-page .news-card h3, .portal-page .story-copy, .portal-page .story-related a,
+.day-brief a { font-family: inherit; line-height: 1.45; letter-spacing: normal; }
+.portal-page .news-detail, .portal-page .story-copy p, .portal-page .portal-method p { font-size: 1.0625rem; line-height: 1.65; max-width: 68ch; }
+.day-brief { scroll-margin-top: 5rem; margin: 2.5rem 0; padding: 1.4rem clamp(1rem,3vw,2rem); background: white; border: 1px solid var(--news-border); border-top: 3px solid var(--news-accent); border-radius: 4px; }
+.day-brief h2 { font-size: clamp(1.8rem,4vw,2.5rem); }
+#day-count,.day-brief time,.day-brief small { color:#455e60; font-size:.9375rem; }
+.day-brief ol { list-style:none; margin:0; padding:0; }
+.day-brief li { display:grid; grid-template-columns: minmax(8.5rem,auto) 1fr; gap:.5rem 1.5rem; padding:.85rem 0; border-top:1px solid var(--news-border); }
+.day-brief a { font-size:1.08rem; font-weight:650; text-decoration-color:#b2c4ba; text-underline-offset:.2em; }
+.day-brief small { display:block; margin-top:.25rem; }
+@media(max-width:600px){ .day-brief li { grid-template-columns:1fr; gap:.25rem; } }
+
+.day-brief .timeline-excerpt { max-width:66ch; margin:.6rem 0; font-size:1.04rem; line-height:1.6; color:var(--news-ink); }
+.day-brief a.timeline-source,.day-brief .reading-context a {font-size:.9rem; font-weight:500; }
+.day-brief .timeline-source {display:inline-block;margin-top:.45rem;}
+.day-brief li {padding-block:1.25rem;}

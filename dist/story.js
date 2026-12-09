@@ -66,10 +66,17 @@ async function showStory() {
     }
     const summary = story?.expandedDetail || story?.summary || story?.detail || (story ? 'The original article has the full details.' :
       'This report is outside the current briefing. You can still open the original article.');
-    $('#story-summary').textContent = summary;
+    const review = reviewDetails(story);
+    if (review) $('#story-summary').replaceWith(review);
+    else $('#story-summary').textContent = summary;
+    if (story) {
+      const background=readingContext(story,edition==='india');
+      if (background) (review || $('#story-summary')).parentElement.after(background);
+    }
     if (story?.summary || story?.detail) {
       const note = $('#story-note');
-      note.textContent = !story.expandedDetail && story.summary ? 'AI brief based on the linked report.' : 'Excerpt from the linked report.';
+      const attribution = [story.byline,story.publisher].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ');
+      note.textContent = (!story.expandedDetail && story.summary ? 'AI brief based on reporting by ' : 'Reporting from ') + attribution + '.';
       note.hidden = false;
     }
     const source = $('#story-source');
@@ -83,14 +90,8 @@ async function showStory() {
     $('#source-domain').textContent = new URL(originalUrl).hostname;
     $('#source-details').hidden = false;
     source.hidden = false;
-    const count = related?.length || 0;
-    const attribution = story?.official ? 'This is a statement from the issuing authority. ' : '';
-    $('#coverage-result').textContent = !story ? 'This article is outside the available comparison.' : attribution + (count
-      ? `We found similar headlines at ${count} other ${count === 1 ? 'outlet' : 'outlets'}. Compare their accounts below. They may quote the same witness, statement or news agency.`
-      : 'Only the linked source was found for this report in the feeds compared. Its claims still need independent confirmation.');
-    $('#coverage-scope').textContent = checkedAt
-      ? `Last comparison ${new Date(checkedAt).toLocaleString()}. Recent reports were available from ${activePublishers} of ${publisherCount} monitored publishers in this edition. Matching compares headlines published within 24 hours. Individual claims and funding require separate evidence.`
-      : 'Comparison data is unavailable.';
+    $('#coverage-result').textContent = 'Reviewed by '+story.publisher+'. Open the original fact-check to see its evidence and reasoning.';
+    $('#coverage-scope').textContent = 'The finding applies to the specific claim quoted above.';
     showRelated(related);
     $('#story').hidden = false;
     status.hidden = true;

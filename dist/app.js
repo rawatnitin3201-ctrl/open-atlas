@@ -21,6 +21,63 @@ async function readJson(url, signal) {
   return response.json();
 }
 
+let onlineRequest;
+let onlineTimer;
+function clearOnlineNews() {
+  clearTimeout(onlineTimer);
+  onlineRequest?.abort();
+  onlineRequest = undefined;
+  const panel = $('#online-news');
+  if (panel) { panel.replaceChildren(); panel.hidden = true; }
+}
+
+async function searchOnlineNews(query, area = 'world') {
+  clearOnlineNews();
+  const panel = $('#online-news');
+  if (!panel || query.length < 2) return;
+  const request = new AbortController();
+  onlineRequest = request;
+  panel.hidden = false;
+  const heading = element('h3','',`Fact-checks on “${query}”`);
+  const status = element('p','muted','Searching news sources…');
+  status.setAttribute('role','status');
+  panel.append(heading,status);
+  try {
+    const params = new URLSearchParams({q:query,edition:area});
+    const {reports,partial} = await readJson('/api/news-search?'+params,request.signal);
+    if (onlineRequest !== request) return;
+    status.textContent = reports.length
+      ? `${reports.length} matching fact-checks. Dates are publication dates.`
+      : 'No published fact-check matching this search was found in the sources checked.';
+    if (partial) status.textContent += ' One news index was unavailable.';
+    const list = element('ol','online-list');
+    const more = element('button','text-btn','Show more related reports');
+    more.type='button';
+    let offset=0;
+    function appendReports() {
+      for (const report of reports.slice(offset,offset+6)) {
+        const row=element('li');
+        row.append(sourceLink(report.title,report.url));
+        const date=element('time','',new Date(report.publishedAt).toLocaleDateString(undefined,{dateStyle:'medium'}));
+        date.dateTime=report.publishedAt;
+        const attribution=element('small','',report.publisher+' · ');
+        attribution.append(date);
+        row.append(attribution);
+        if (report.reviews?.length) row.append(reviewDetails(report));
+        else if (report.detail) row.append(element('p','',report.detail));
+        list.append(row);
+      }
+      offset+=6;
+      more.hidden=offset>=reports.length;
+    }
+    more.addEventListener('click',appendReports);
+    appendReports();
+    panel.append(list,more);
+  } catch {
+    if (onlineRequest===request) status.textContent='Online news search is temporarily unavailable. Please try again.';
+  }
+}
+
 function initializeExplorer() {
   const topics = [
     ['Science', 'From atoms to galaxies', '⚛', '#dcebea', '#285763'],
@@ -89,7 +146,7 @@ function initializeExplorer() {
     const stored = JSON.parse(localStorage.getItem(storageKey) || '[]');
     if (Array.isArray(stored)) {
       saved = stored.filter((item) => item && typeof item.title === 'string' &&
-        typeof item.url === 'string' && /^https:\/\/([a-z-]+\.wikipedia\.org\/wiki\/|openlibrary\.org\/works\/)/.test(item.url));
+        typeof item.url === 'string' && /^https:\/\/([a-z0-9-]+\.wikipedia\.org\/wiki\/|openlibrary\.org\/works\/)/.test(item.url));
     }
   } catch { /* Local storage may be unavailable in private browsing. */ }
 
@@ -126,6 +183,8 @@ function initializeExplorer() {
     });
     article.append(element('span', 'kind', [item.source, item.topic || item.locale].filter(Boolean).join(' · ')),
       bookmark, element('h3', '', item.title));
+    article.dir = 'auto';
+    if (item.locale) article.lang = item.locale.toLowerCase();
     if (item.description) article.append(element('p', '', item.description));
     article.append(sourceLink(item.source === 'Open Library' ? 'View book record' : 'Read article', item.url, 'read'));
     return article;
@@ -165,6 +224,7 @@ function initializeExplorer() {
   }
 
   function reveal(title) {
+    clearOnlineNews();
     activeSearch?.abort();
     resultTitle.textContent = title;
     resultSection.hidden = false;
@@ -178,8 +238,9 @@ function initializeExplorer() {
     const query = rawQuery.trim();
     if (!query) { queryInput.focus(); return; }
     queryInput.value = query;
-    const lang = language.value;
+    const lang = language.value || chosenLanguage;
     reveal(`Results for “${query}”`);
+    searchOnlineNews(query);
     const controller = new AbortController();
     activeSearch = controller;
     const signal = controller.signal;
@@ -246,12 +307,63 @@ function initializeExplorer() {
   }
 
   $('#search-form').addEventListener('submit', (event) => { event.preventDefault(); search(queryInput.value); });
-  const requestedTopic = new URLSearchParams(globalThis.location?.search).get('q');
-  if (requestedTopic) search(requestedTopic.slice(0, 160));
+  let chosenLanguage = 'en';
+  const findLanguage = $('#find-language');
+  function languageResources(item) {
+    const box = $('#language-resources');
+    const links = [sourceLink('Read in '+item.name,'https://'+item.edition+'.wikipedia.org'),
+      sourceLink('About the '+item.name+' language','https://en.wikipedia.org/w/index.php?'+new URLSearchParams({search:item.name+' language'}))];
+    links.push(sourceLink('Find books about '+item.name,'https://openlibrary.org/search?'+new URLSearchParams({q:item.name+' language'})));
+    if (item.dict) links.push(sourceLink(item.name+' dictionary',item.dict));
+    box.replaceChildren(...links);
+  }
+  async function setupLanguages() {
+    const rows = await readJson('/study-languages.json',AbortSignal.timeout(8000));
+    try {
+      const remembered = localStorage.getItem('atlas-study-language');
+      if (rows.some(row=>row.edition===remembered)) chosenLanguage=remembered;
+    } catch {}
+    function showLanguages() {
+      const needle=findLanguage.value.trim().toLocaleLowerCase();
+      const matches=rows.filter(row=>[row.name,row.native,row.code,row.edition].some(v=>v.toLocaleLowerCase().includes(needle)));
+      language.replaceChildren(...matches.map(row=>{
+        const option=new Option(row.name===row.native?row.name:row.name+' · '+row.native,row.edition);
+        option.dir='auto';
+        return option;
+      }));
+      if (!matches.some(row=>row.edition===chosenLanguage) && matches.length) {
+        language.prepend(new Option('Choose a language',''));
+        language.value='';
+      } else language.value=chosenLanguage;
+      language.disabled=matches.length===0;
+      $('#language-catalog').hidden=matches.length!==0;
+      $('#language-catalog').href='https://glottolog.org/glottolog/language?'+new URLSearchParams({q:findLanguage.value.trim()});
+      $('#language-resources').hidden=!!needle;
+      $('#language-count').textContent=needle ? (matches.length ? matches.length+' matching editions. Choose one above.' : 'No matching Wikipedia edition. You can still look up this language.') : rows.length+' Wikipedia language editions available.';
+    }
+    language.addEventListener('change',()=>{
+      const item=rows.find(row=>row.edition===language.value);
+      if (!item) return;
+      chosenLanguage=item.edition;
+      try { localStorage.setItem('atlas-study-language',chosenLanguage); } catch {}
+      findLanguage.value='';
+      showLanguages();
+      languageResources(item);
+      if (!resultSection.hidden && queryInput.value.trim()) search(queryInput.value);
+    });
+    findLanguage.addEventListener('input',showLanguages);
+    showLanguages();
+    languageResources(rows.find(row=>row.edition===chosenLanguage));
+  }
+  setupLanguages().catch(()=>{ $('#language-count').textContent='The language directory could not load.'; }).finally(()=>{
+    const requestedTopic = new URLSearchParams(globalThis.location?.search).get('q');
+    if (requestedTopic) search(requestedTopic.slice(0,160));
+  });
   for (const button of document.querySelectorAll('[data-query]')) {
     button.addEventListener('click', () => search(button.dataset.query));
   }
   $('#clear-results').addEventListener('click', () => {
+    clearOnlineNews();
     activeSearch?.abort();
     activeSearch = undefined;
     resultSection.hidden = true;
@@ -300,6 +412,49 @@ const pageSize = 6;
 let recentFilter = '';
 let recentLimit = pageSize;
 let shuffledReports;
+let dayStories = [];
+let dayTop = new Set();
+let dayLimit = 12;
+function displayDay() {
+  const list = $('#day-list');
+  if (!list) return;
+  const fmt = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const all=$('#all-day-reports').checked;
+  const timeline=all?dayStories:dayStories.filter(story=>story.household);
+  $('#day-count').textContent = timeline.length
+    ? `${timeline.length} ${all?'reports':'household updates'} · Newest first · Your local time`
+    : 'No matching reports in these feeds in the last 24 hours.';
+  list.replaceChildren(...timeline.slice(0,dayLimit).map(story => {
+    const row = element('li');
+    const time = element('time','',fmt.format(new Date(story.publishedAt)));
+    time.dateTime = story.publishedAt;
+    const detail = element('div');
+    const link = element('a','',story.title);
+    link.href = '/story?' + new URLSearchParams({edition,url:story.url});
+    detail.append(link);
+    if (story.reviews) detail.append(element('small','','Claim reviewed by '+story.publisher));
+    const context = [dayTop.has(story.url) ? 'Top development' : '', story.official ? 'Official release' : '', ...(story.topics || [])].filter(Boolean);
+    if (story.household) context.push(story.household.topic);
+    if (context.length) detail.append(element('small','',context.join(' · ')));
+    const excerpt = story.expandedDetail || story.detail || story.summary;
+    if (story.reviews?.length) detail.append(reviewDetails(story));
+    else if (excerpt) detail.append(element('p','timeline-excerpt',excerpt));
+    const background = readingContext(story,edition==='india');
+    if (background) detail.append(background);
+    const source = sourceLink(story.official ? 'Open the official release' : 'Read the original report',story.url,'timeline-source');
+    detail.append(source);
+    row.append(time,detail);
+    return row;
+  }));
+  $('#day-more').hidden = dayLimit >= timeline.length;
+}
+$('#all-day-reports')?.addEventListener('change',()=>{dayLimit=12;displayDay();});
+$('#day-more')?.addEventListener('click', () => {
+  const previous = dayLimit;
+  dayLimit += 24;
+  displayDay();
+  $('#day-list').children[previous]?.querySelector('a')?.focus();
+});
 
 function chooseStories() {
   const groups = new Map();
@@ -330,7 +485,7 @@ function chooseStories() {
 }
 
 async function showLocalBrief(story, detail, label) {
-  if (!summarizer || story.summary || story.detail.length < 85) return;
+  if (story.reviews || !summarizer || story.summary || story.detail.length < 85) return;
   const key = `${story.url}\n${story.detail}`;
   if (!aiBriefs.has(key)) {
     if (aiBriefs.size >= 80) aiBriefs.delete(aiBriefs.keys().next().value);
@@ -353,7 +508,7 @@ function newsCard(story, lead = false) {
   headline.append(readBrief);
   const published = element('time', '', `Published ${newsDate.format(new Date(story.publishedAt))}`);
   published.dateTime = story.publishedAt;
-  const labelText = story.official ? (story.summary ? 'AI brief of official release' : 'Official release') :
+  const labelText = story.reviews ? 'Claim reviewed by '+story.publisher : story.official ? (story.summary ? 'AI brief of official release' : 'Official release') :
     (story.summary ? 'AI brief' : story.detail ? 'Report excerpt' : 'Original report');
   const label = element('span', '', labelText);
   const meta = element('div', 'news-date');
@@ -364,15 +519,18 @@ function newsCard(story, lead = false) {
     comparison.href = readBrief.href + '#coverage';
     meta.append(comparison);
   }
-  const detail = element('p', 'news-detail', story.summary || story.detail || 'Open the original report for the latest details.');
+  const detail = element('p', 'news-detail', story.summary || story.expandedDetail || story.detail || 'The publisher supplied a headline. Follow the source link for the full account.');
   if (lead) {
     card.classList.add('news-lead');
     card.append(element('span', 'news-lead-label', 'Top story'));
   }
-  const link = sourceLink(story.official ? 'Read the official release' : 'Read the reporting', story.url, 'read');
+  const link = sourceLink(story.reviews?.length ? 'Read the original fact-check' : story.official ? 'Read the official release' : 'Read the reporting', story.url, 'read');
   link.title = story.publisher;
   if (editionPage && story.image) card.append(reportFigure(story, lead));
-  card.append(meta, headline, detail, link);
+  card.append(meta, headline, reviewDetails(story) || detail, link);
+  if(story.household) card.insertBefore(element('small','household-audience','Of interest to '+story.household.audience.toLowerCase()),headline);
+  const background = readingContext(story,edition==='india');
+  if (background) card.insertBefore(background,link);
   showLocalBrief(story, detail, label);
   return card;
 }
@@ -463,20 +621,40 @@ async function updateNews() {
   if (newsLoading) return;
   newsLoading = true;
   try {
-    const {stories, topStories, checkedAt, stale, hostedAI} = await readBriefing();
-    if (!Array.isArray(stories) || !stories.length) throw new Error('No current stories');
+    const {stories, topStories, householdTop, checkedAt, stale, hostedAI} = await readBriefing();
+    if (!Array.isArray(stories)) throw new Error('No current stories');
     availableStories = stories;
+    if ($('#day-list')) {
+      const end = Date.now();
+      dayStories = stories.filter(story => {
+        const published = Date.parse(story.publishedAt);
+        return published >= end - 86400000 && published <= end;
+      }).sort((a,b) => b.publishedAt.localeCompare(a.publishedAt));
+      dayTop = new Set(householdTop || topStories);
+      displayDay();
+    }
     shuffledReports = undefined;
     const byUrl = new Map(stories.map((story) => [story.url, story]));
-    const ranked = (topStories || []).map((url) => byUrl.get(url)).filter(Boolean);
-    displayNews(ranked.length ? ranked : stories.slice(0, 3), true);
+    const ranked = (householdTop || topStories || []).map((url) => byUrl.get(url)).filter(Boolean);
+    displayNews(ranked,true);
+    if (!ranked.length) {
+      const empty = element('div','household-empty');
+      empty.append(element('p','muted','No recent household claim has a published review in these feeds.'));
+      if (stories.length) {
+        const browse = element('a','text-btn','Browse recent fact-checks');
+        browse.href = editionPage ? '#latest-reports' : '#news-recent';
+        empty.append(browse);
+      }
+      newsList.append(empty);
+    }
     if (shuffleNews) shuffleNews.disabled = stories.length <= 1;
     const checked = newsDate.format(new Date(checkedAt));
-    newsStatus.textContent = stale ? `Showing earlier reports · Last successful check ${checked}` : `Sources checked ${checked}`;
-    if (!hostedAI) offerLocalBriefs();
+    newsStatus.textContent = stale ? `Showing earlier reports · Last successful check ${checked}` : `Fact-check feeds last read ${checked}`;
+    if (!hostedAI && stories.some(s=>!s.reviews)) offerLocalBriefs();
   } catch {
     newsStatus.textContent = shownStories.length ? 'Could not reach the feeds. Showing the previous reports.' :
       'Reports are temporarily unavailable. The site will check again automatically.';
+    if ($('#day-count') && !availableStories.length) $('#day-count').textContent='The feeds are temporarily unavailable.';
   } finally {
     newsLoading = false;
   }
@@ -507,7 +685,18 @@ showMore.addEventListener('click', () => {
   displayRecentReports();
   if (expanding) recentList.querySelectorAll('.news-headline')[firstNewReport]?.focus();
 });
-briefingQuery?.addEventListener('input', () => { recentLimit = pageSize; displayRecentReports(); });
+briefingQuery?.addEventListener('input', () => {
+  recentLimit = pageSize;
+  displayRecentReports();
+  clearOnlineNews();
+  const query=briefingQuery.value.trim();
+  const inBriefing=availableStories.some(story=>[story.title,story.detail,...(story.topics||[])].join(' ').toLowerCase().includes(query.toLowerCase()));
+  if (query.length>=2 && !inBriefing) onlineTimer=setTimeout(()=>searchOnlineNews(query,edition),700);
+});
+$('#briefing-search-form')?.addEventListener('submit',event=>{
+  event.preventDefault();
+  searchOnlineNews(briefingQuery.value.trim(),edition);
+});
 aiButton.addEventListener('click', enableLocalBriefs);
 updateNews();
 const updateInterval = 10 * 60 * 1000;

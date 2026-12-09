@@ -7,8 +7,10 @@
   <title>Story brief | Open Atlas</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/newsroom.css">
+  <script src="/reading-context.js" defer></script>
   <script src="/report-image.js" defer></script>
   <script src="/story.js" defer></script>
+  <script src="/translate-news.js" defer></script>
 </head>
 <body class="portal-page story-page">
   <a class="skip" href="#main">Skip to content</a>
@@ -19,12 +21,13 @@
     </div>
   </header>
   <main class="wrap story-main" id="main">
+        <div data-translate-news></div>
     <a id="story-back" class="text-btn" href="/news">Back to world briefing</a>
     <article id="story" aria-labelledby="story-title" hidden>
       <div class="story-kicker"><span id="story-category"></span><time id="story-time" hidden></time></div>
       <h1 id="story-title"></h1>
       <section class="story-copy" aria-labelledby="story-summary-title">
-        <h2 id="story-summary-title">What the source reports</h2>
+        <h2 id="story-summary-title">What the review found</h2>
         <p id="story-summary"></p>
         <p class="muted" id="story-note" hidden></p>
       </section>
