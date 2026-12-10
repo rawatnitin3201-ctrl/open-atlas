@@ -3,6 +3,7 @@
   "main": "dist/server/index.js",
   "compatibility_date": "2026-12-10",
   "workers_dev": true,
+  "previews": {},
   "build": {
     "command": "node worker/build.mjs"
   }
