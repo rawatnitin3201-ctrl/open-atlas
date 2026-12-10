@@ -1,5 +1,5 @@
 Open Atlas is a website for exploring world news and reading fact-checks.
-Atlas links to the original fact-checks so readers can see the evidence
+Atlas links to the original fact-checks so readers can see the evidence.
 ## Run Atlas on your computer
 
 With Node.js installed, open a terminal in the `open-atlas` folder and run:
