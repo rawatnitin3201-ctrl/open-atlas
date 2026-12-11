@@ -1,0 +1,12 @@
+{
+  "name": "open-atlas-aws",
+  "deploy": {
+    "install": "npm install --no-audit --no-fund",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}
