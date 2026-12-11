@@ -1,0 +1,20 @@
+{
+  "name": "open-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node worker/build.mjs && next dev",
+    "build": "node worker/build.mjs && next build",
+    "start": "next start",
+    "test:routes": "node worker/build.mjs && node tests/aws-routes.mjs"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "next": "^16.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  }
+}
