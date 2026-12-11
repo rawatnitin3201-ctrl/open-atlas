@@ -1,1 +1,4 @@
 /dist/server/
+/node_modules/
+/.next/
+/.amplify/
